@@ -1,4 +1,4 @@
-
+﻿
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Text } from '@react-three/drei'
@@ -1305,7 +1305,8 @@ function App() {
         <button onClick={toggleMusic}>{musicOn ? '🎵 ปิดเพลง' : '🎄 เปิดเพลง'}</button>
         <label className="volume-control" title="ระดับเสียงเพลงคริสต์มาส">🎶 <input aria-label="ระดับเสียงเพลง" type="range" min="0" max="0.3" step="0.01" value={musicVolume} onChange={e=>setMusicVolume(Number(e.target.value))}/></label>
         <label className="volume-control" title="ระดับเสียงพูดและเอฟเฟกต์">🔉 <input aria-label="ระดับเสียง" type="range" min="0" max="1" step="0.05" value={soundVolume} onChange={e => setSoundVolume(Number(e.target.value))} /></label>
-        <button onClick={logout}>ออก</button>
+        <button onClick={() => window.open('https://thai-language-world.vercel.app/', '_blank', 'noopener,noreferrer')}>🌐 กลับไปเรียนภาษาไทย</button>
+<button onClick={logout}>ออก</button>
       </div>
     </header>
 
