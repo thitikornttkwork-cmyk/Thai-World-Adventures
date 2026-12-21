@@ -1,0 +1,4 @@
+Thai speech recordings generated locally with PyThaiTTS / MakHamTTS.
+Check the current PyThaiTTS and MakHamTTS license terms before redistribution or commercial use.
+PyThaiTTS: https://github.com/PyThaiNLP/PyThaiTTS
+MakHamTTS: https://huggingface.co/pythainlp/MakHamTTS
