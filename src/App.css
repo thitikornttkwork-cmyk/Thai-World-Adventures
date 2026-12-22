@@ -98,3 +98,165 @@ select{font:inherit;border:1px solid #e2e5dc;border-radius:10px;padding:8px;back
 .mini-places button{background:#315d70;border-color:#a4c9d7;color:#f7fbff}.mini-places button:hover{background:#497f8c}
 .location-hud{color:#ffe9ad}.quick-actions button{background:#fffefaed;color:#426a70}
 @media(max-width:700px){.player-chip{max-width:78vw}.player-chip button{font-size:9px}}
+
+
+/* Touch controls and compact responsive game HUD */
+.touch-joystick{display:none}
+@media(max-width:700px), (pointer: coarse){
+  .touch-joystick{
+    display:flex;position:absolute;z-index:5;left:14px;bottom:18px;
+    width:116px;height:116px;border-radius:50%;align-items:center;justify-content:center;
+    background:rgba(17,43,65,.42);border:2px solid rgba(235,247,255,.55);
+    box-shadow:0 5px 20px #06172b55;touch-action:none;user-select:none;
+  }
+  .touch-joystick-ring{position:absolute;color:#fff;font:800 10px Nunito;letter-spacing:1px;opacity:.78;pointer-events:none}
+  .touch-joystick-knob{
+    position:absolute;width:48px;height:48px;border-radius:50%;
+    background:linear-gradient(145deg,#fff,#b9d7e8);border:2px solid #fff;
+    box-shadow:0 3px 10px #071a2c66;pointer-events:none;
+  }
+  .controls-hud{display:none}
+  .quest-hud{top:66px;left:8px;width:min(190px,52vw);max-height:31vh;overflow:auto;padding:9px;border-radius:13px}
+  .quest-hud h3{font-size:12px;margin:4px 0}
+  .quest-hud p{font-size:9px;margin-bottom:7px}
+  .quest-hud>small{font-size:8px}
+  .mini-places{gap:4px;margin-top:8px}
+  .mini-places button{font-size:9px;padding:5px 4px}
+  .quick-actions{right:8px;bottom:18px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;max-width:45vw}
+  .quick-actions button{font-size:10px;padding:8px 10px;white-space:nowrap}
+  .mobile-actions{display:none}
+  .location-hud{right:8px;bottom:164px;padding:6px 9px;font-size:9px}
+  .topbar{padding:8px;align-items:flex-start}
+  .brand>span{font-size:21px}
+  .brand b{font-size:11px}
+  .brand small{font-size:7px;letter-spacing:.8px}
+  .player-chip{gap:4px;max-width:78vw;flex-wrap:wrap;justify-content:flex-end}
+  .player-chip span,.player-chip button{font-size:9px;padding:5px 7px}
+  .volume-control{font-size:10px;padding:2px}
+  .volume-control input{width:48px}
+  .overlay{padding:8px}
+  .place-card{max-height:calc(100dvh - 16px);padding:14px;border-radius:17px}
+  .task-modal h3{margin:9px 0 6px}
+  .mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mode-grid button{padding:7px;font-size:10px}
+}
+@media(max-width:420px){
+  .player-chip{max-width:73vw}
+  .player-chip button{font-size:8px;padding:5px}
+  .brand small{display:none}
+  .quest-hud{width:min(172px,48vw)}
+  .quick-actions button{font-size:9px;padding:7px 8px}
+  .location-hud{bottom:150px}
+}
+@media(orientation:landscape) and (max-height:500px){
+  .touch-joystick{width:94px;height:94px;left:10px;bottom:10px}
+  .touch-joystick-knob{width:40px;height:40px}
+  .quest-hud{top:55px;max-height:42vh;width:180px}
+  .quick-actions{bottom:10px;right:10px}
+  .location-hud{bottom:120px}
+  .topbar{padding:5px 9px}
+  .overlay{padding:5px}
+  .place-card{max-height:calc(100dvh - 10px)}
+}
+
+
+/* High-contrast controls, live multiplayer status and town chat */
+.controls-hud{
+  background:linear-gradient(145deg,rgba(10,25,49,.97),rgba(20,55,78,.96))!important;
+  color:#f7fbff!important;border:1px solid #8bd5ef!important;
+  box-shadow:0 12px 36px rgba(3,12,31,.55),0 0 0 2px rgba(255,255,255,.08);
+}
+.controls-hud b{display:block;color:#ffe18a!important;font-size:14px;letter-spacing:.3px}
+.controls-hud p{color:#f3f8ff!important;font-size:12px;line-height:1.65}
+.controls-hud kbd{
+  min-width:23px;text-align:center;padding:3px 7px;margin:0 3px 0 0;
+  color:#17283c!important;background:linear-gradient(180deg,#fff4c8,#ffd978)!important;
+  border:1px solid #fff0b0!important;border-bottom:3px solid #c79a3e!important;
+  border-radius:6px;font:900 12px Nunito,sans-serif!important;
+  text-shadow:none!important;box-shadow:0 2px 4px #0004;
+}
+.online-pill{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-weight:800!important}
+.online-pill.online{background:#dff8e8!important;color:#17643b!important;border:1px solid #8bd6a8!important}
+.online-pill.setup{background:#fff3d4!important;color:#77500d!important;border:1px solid #f1ce7b!important}
+.online-pill.error{background:#ffe3e3!important;color:#8c2525!important;border:1px solid #e9a0a0!important}
+.online-pill.connecting{background:#fff3d4!important;color:#77500d!important;border:1px solid #f1ce7b!important}
+.town-chat{
+  position:absolute;z-index:7;right:20px;bottom:128px;width:min(340px,calc(100vw - 32px));
+  max-height:min(390px,52vh);display:flex;flex-direction:column;overflow:hidden;
+  color:#edf7ff;background:rgba(12,29,54,.97);border:1px solid #8bc8e4;
+  border-radius:17px;box-shadow:0 14px 40px #06152c99;backdrop-filter:blur(12px)
+}
+.town-chat>header{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;background:#1c4260;border-bottom:1px solid #ffffff25}
+.town-chat>header b{font-size:13px;color:#ffe6a1}
+.town-chat>header button{width:28px;height:28px;border:0;border-radius:50%;background:#ffffff20;color:#fff;font-size:20px}
+.town-chat-messages{min-height:100px;max-height:270px;overflow:auto;padding:9px 11px}
+.town-chat-messages p{display:grid;gap:2px;margin:0 0 8px;padding:7px 9px;border-radius:10px;background:#ffffff12;font-size:12px;overflow-wrap:anywhere}
+.town-chat-messages p.self{background:#315f68}
+.town-chat-messages p b{font-size:10px;color:#f8d889}
+.town-chat-messages p span{color:#f4f8ff}
+.town-chat-messages .chat-empty{display:block;text-align:center;color:#a9c4d5;background:transparent;padding:24px 4px}
+.town-chat form{display:flex;gap:7px;padding:9px;border-top:1px solid #ffffff24}
+.town-chat form input{flex:1;min-width:0;border:1px solid #7697ad;border-radius:10px;padding:9px 10px;background:#f7fbff;color:#19354a;font-size:12px}
+.town-chat form button{border:0;border-radius:10px;padding:8px 14px;background:#f2d17d;color:#24374a;font-weight:800}
+.town-chat form button:disabled{opacity:.45}
+@media(max-width:700px){
+  .controls-hud{display:none}
+  .player-chip{max-width:calc(100vw - 105px);max-height:84px;overflow-y:auto;align-content:flex-start}
+  .online-pill{font-size:8px!important;padding:5px 7px!important}
+  .town-chat{right:8px;bottom:166px;width:min(310px,calc(100vw - 24px));max-height:42vh}
+  .town-chat-messages{max-height:25vh}
+}
+@media(max-width:420px){
+  .player-chip{max-width:calc(100vw - 92px)}
+  .online-pill{font-size:7px!important}
+  .town-chat{bottom:158px}
+}
+
+
+/* Chat: keyboard-safe typing, readable messages, mobile viewport support */
+.town-chat form textarea{
+  flex:1;min-width:0;min-height:40px;max-height:88px;resize:none;
+  border:1px solid #7697ad;border-radius:10px;padding:9px 10px;
+  background:#f7fbff;color:#19354a;font:inherit;font-size:12px;
+  line-height:1.45;outline:2px solid transparent;outline-offset:1px;
+}
+.town-chat form textarea:focus{outline-color:#f2d17d;border-color:#f2d17d}
+.town-chat-messages p span{white-space:pre-wrap}
+.town-chat{max-height:min(430px,56dvh)}
+@media(max-width:700px){
+  .town-chat{bottom:calc(12px + env(safe-area-inset-bottom));max-height:min(48dvh,430px)}
+  .town-chat-messages{max-height:calc(34dvh - 60px)}
+  .town-chat form{padding:8px}
+  .town-chat form textarea{font-size:16px;min-height:42px}
+}
+@media(orientation:landscape) and (max-height:500px){
+  .town-chat{right:10px;bottom:10px;width:min(330px,42vw);max-height:80dvh}
+  .town-chat-messages{max-height:38dvh;min-height:65px}
+}
+
+
+/* Mobile/tablet camera gesture hint */
+.touch-camera-hint{display:none}
+@media (pointer: coarse){
+  .controls-hud{display:none}
+  .touch-camera-hint{display:block;position:absolute;z-index:4;right:12px;bottom:12px;max-width:58vw;padding:7px 10px;border-radius:12px;background:rgba(16,43,61,.62);color:#fff;font-size:10px;line-height:1.45;pointer-events:none;text-align:center}
+}
+@media(max-width:700px){
+  .touch-camera-hint{right:9px;bottom:142px;max-width:52vw;font-size:9px}
+}
+
+
+/* Readable F-key phrase panel: enforce contrast over inherited game HUD styles. */
+.overlay .place-card{background:#fffdf5!important;color:#263f43!important}
+.overlay .place-card h2{color:#234b45!important;text-shadow:none!important}
+.overlay .place-card .place-desc{color:#536c70!important}
+.overlay .phrase-grid button,
+.overlay .gesture-grid button{
+  background:#f4f7ef!important;color:#244c43!important;
+  border:1px solid #b9cbb9!important;text-shadow:none!important;
+  font-weight:600;line-height:1.5;
+}
+.overlay .phrase-grid button:hover,
+.overlay .gesture-grid button:hover{background:#e4f0df!important;border-color:#6eaa83!important}
+.overlay .phrase-grid button:focus-visible,
+.overlay .gesture-grid button:focus-visible{outline:3px solid #d3a84c;outline-offset:2px}

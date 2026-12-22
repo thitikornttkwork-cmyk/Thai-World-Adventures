@@ -1,8 +1,9 @@
-﻿
+
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { Text } from '@react-three/drei'
+import { Text, Billboard, OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
+import { onlineConfigured, supabase } from './online'
 import './App.css'
 
 const SAVE_KEY = 'twa-save-v2'
@@ -71,6 +72,31 @@ const placeVocabulary = {
   temple: ['วัด','พระ','พระสงฆ์','ศาลา','โบสถ์','ธูป','เทียน','ดอกไม้','ทำบุญ','ไหว้'],
   fortune: ['หมอดู','ไพ่','ดวงชะตา','โชคดี','ความรัก','การงาน','อนาคต','คำทำนาย','ความสุข','คำแนะนำ'],
   station: ['สถานี','รถไฟ','รถโดยสาร','ตั๋ว','ชานชาลา','ตารางเวลา','ผู้โดยสาร','กระเป๋า','แผนที่','ท่องเที่ยว']
+}
+
+const vocabularyCategories = {
+  numbers: { title: 'ตัวเลข ๑–๑๐', words: ['หนึ่ง','สอง','สาม','สี่','ห้า','หก','เจ็ด','แปด','เก้า','สิบ'] },
+  fruits: { title: 'ผลไม้', words: ['มะม่วง','กล้วย','มะพร้าว','ส้ม','แตงโม','มะละกอ','สับปะรด','องุ่น','ฝรั่ง','ลำไย'] },
+  colors: { title: 'สีต่าง ๆ', words: ['สีแดง','สีเหลือง','สีน้ำเงิน','สีเขียว','สีส้ม','สีม่วง','สีชมพู','สีดำ','สีขาว','สีน้ำตาล'] },
+  animals: { title: 'สัตว์', words: ['แมว','สุนัข','ช้าง','ม้า','วัว','ควาย','ไก่','เป็ด','ปลา','นก'] },
+  food: { title: 'อาหาร', words: ['ข้าวผัด','ก๋วยเตี๋ยว','ต้มยำ','ผัดไทย','ส้มตำ','แกงเขียวหวาน','ไข่เจียว','ข้าวต้ม','หมูปิ้ง','ขนม'] },
+  family: { title: 'ครอบครัว', words: ['พ่อ','แม่','พี่ชาย','พี่สาว','น้องชาย','น้องสาว','ปู่','ย่า','ตา','ยาย'] },
+  body: { title: 'ร่างกาย', words: ['ศีรษะ','ผม','ตา','หู','จมูก','ปาก','มือ','แขน','ขา','เท้า'] },
+  transport: { title: 'ยานพาหนะ', words: ['รถยนต์','รถเมล์','รถไฟ','รถจักรยาน','รถจักรยานยนต์','เครื่องบิน','เรือ','แท็กซี่','รถตู้','รถบรรทุก'] },
+  greetings: { title: 'คำทักทาย', words: ['สวัสดี','ขอบคุณ','ขอโทษ','ลาก่อน','ยินดีต้อนรับ','สบายดีไหม','ยินดีที่ได้รู้จัก','ไม่เป็นไร','เชิญ','โชคดี'] },
+  daily: { title: 'กิจวัตรประจำวัน', words: ['ตื่นนอน','แปรงฟัน','อาบน้ำ','แต่งตัว','กินข้าว','ไปเรียน','ทำงาน','อ่านหนังสือ','ออกกำลังกาย','เข้านอน'] }
+}
+
+const vocabularyEnglish = {
+  school: ['school','teacher','student','classroom','blackboard','pencil','pen','notebook','book','bag'],
+  tutor: ['Thai language','lesson','vocabulary','sentence','homework','exercise','question','answer','read','write'],
+  market: ['market','vendor','customer','vegetables','fruit','basket','price','cash','bag','scale'],
+  restaurant: ['restaurant','menu','rice','noodles','drinking water','spoon','fork','plate','glass','delicious'],
+  hospital: ['hospital','doctor','nurse','patient','medicine','painkiller','fever','headache','emergency room','ambulance'],
+  airport: ['airport','airplane','ticket','passport','suitcase','flight','boarding gate','passenger','check-in','luggage'],
+  temple: ['temple','monk','Buddhist monk','pavilion','ordination hall','incense','candle','flower','make merit','wai'],
+  fortune: ['fortune teller','cards','destiny','good luck','love','career','future','prediction','happiness','advice'],
+  station: ['station','train','bus','ticket','platform','timetable','passenger','bag','map','travel']
 }
 
 const phrases = [
@@ -669,39 +695,174 @@ function PlaceDecor({ type }) {
   </group>
 }
 
-function VocabularyBoard({ position, place }) {
-  const words = placeVocabulary[place.id] || []
-  return <group position={position}>
-    <mesh position={[0,1.25,0]}><cylinderGeometry args={[0.1,0.14,2.5,10]}/><meshStandardMaterial color="#76513a"/></mesh>
-    <mesh position={[0,2.35,0.04]}><boxGeometry args={[3.85,2.35,0.18]}/><meshStandardMaterial color="#6f4c38"/></mesh>
-    <mesh position={[0,2.35,0.145]}><boxGeometry args={[3.62,2.12,0.045]}/><meshStandardMaterial color="#fff2d3"/></mesh>
-    <mesh position={[0,3.25,0.18]}><boxGeometry args={[1.55,0.34,0.035]}/><meshStandardMaterial color="#d9b978"/></mesh>
-    <Text position={[0,3.25,0.21]} fontSize={0.205} maxWidth={1.48} color="#68452e" anchorX="center" anchorY="middle">คำศัพท์{place.name}</Text>
-    {words.slice(0,10).map((word,i)=><Text key={`${place.id}-${i}-${word}`} position={[-0.84+(i%2)*1.68,2.82-Math.floor(i/2)*0.34,0.205]} fontSize={0.145} maxWidth={1.58} color="#315e58" anchorX="center" anchorY="middle" textAlign="center">{i+1}. {word}</Text>)}
-    <Text position={[0,1.43,0.205]} fontSize={0.105} color="#987b52" anchorX="center" anchorY="middle">อ่านออกเสียง แล้วลองนำไปใช้</Text>
+function VocabularyBoard({ position, place, rotation = [0, 0, 0], category }) {
+  const words = category
+    ? (vocabularyCategories[category]?.words || [])
+    : (placeVocabulary[place?.id] || [])
+  const title = category
+    ? (vocabularyCategories[category]?.title || 'คำศัพท์')
+    : (place?.name || 'คำศัพท์')
+  const colors = ['#d33f49','#d69b18','#2869bd','#25814d','#dc7133','#8153ad','#d76d9b','#292929','#777','#805b3e']
+  return <group position={position} rotation={rotation}>
+    {/* โครงป้ายตั้งอยู่กับที่ และทำหน้าป้ายทั้งสองด้านเพื่ออ่านได้จากทุกทิศ */}
+    <mesh position={[0,1.02,0]} castShadow>
+      <cylinderGeometry args={[0.13,0.19,2.02,10]}/>
+      <meshStandardMaterial color="#67452f"/>
+    </mesh>
+    {[0, Math.PI].map((side) => <group key={side} rotation={[0,side,0]}>
+      <mesh position={[0,2.42,0.015]} castShadow receiveShadow>
+        <boxGeometry args={[6.35,2.75,0.22]}/>
+        <meshStandardMaterial color="#765039" roughness={0.82}/>
+      </mesh>
+      <mesh position={[0,2.42,0.14]}>
+        <boxGeometry args={[6.08,2.49,0.045]}/>
+        <meshStandardMaterial color="#fff3d5" roughness={0.9}/>
+      </mesh>
+      <mesh position={[0,3.48,0.18]}>
+        <boxGeometry args={[3.8,0.48,0.055]}/>
+        <meshStandardMaterial color="#e2c27d"/>
+      </mesh>
+      <Text position={[0,3.48,0.22]} fontSize={0.32} maxWidth={3.65} color="#49311f" anchorX="center" anchorY="middle" textAlign="center">{title}</Text>
+      {words.slice(0,10).map((word,i)=><Text
+        key={`${title}-${side}-${i}-${word}`}
+        position={[-2.35+(i%5)*1.175,2.72-Math.floor(i/5)*0.72,0.18]}
+        fontSize={0.255}
+        maxWidth={1.12}
+        color={category === 'colors' ? colors[i] : '#24594e'}
+        outlineWidth={0.012}
+        outlineColor="#fff8e8"
+        anchorX="center"
+        anchorY="middle"
+        textAlign="center"
+      >{word}</Text>)}
+    </group>)}
   </group>
 }
 
-function WanderingNPC({ index, route, name, outfit, hair, gender='girl' }) {
+function WanderingNPC({ index, route, name, outfit, hair, gender='girl', isBlocked }) {
   const ref = useRef()
   const target = useRef(1)
   const pause = useRef(0)
+  const stuck = useRef(0)
   const [walking,setWalking] = useState(true)
+  const spawn = useRef(null)
+  if(!spawn.current){
+    let sx=route[0][0], sz=route[0][1]
+    if(isBlocked && isBlocked(sx,sz,0.42)){
+      let found=false
+      for(const distance of [1,1.6,2.2,3,4,5]){
+        for(let i=0;i<32;i++){
+          const angle=i*Math.PI/16
+          const nx=route[0][0]+Math.cos(angle)*distance
+          const nz=route[0][1]+Math.sin(angle)*distance
+          if(!isBlocked(nx,nz,0.42)){sx=nx;sz=nz;found=true;break}
+        }
+        if(found) break
+      }
+    }
+    spawn.current=[sx,sz]
+  }
   useFrame((state,dt)=>{
     if(!ref.current || route.length<2) return
-    if(pause.current>0){ pause.current-=dt; setWalking(false); return }
-    setWalking(true)
-    const p=ref.current.position, dest=route[target.current]
+    if(pause.current>0){ pause.current=Math.max(0,pause.current-dt); setWalking(false); return }
+    const p=ref.current.position
+    let guard=0
+    while(guard<route.length){
+      const candidate=route[target.current]
+      if(candidate && !(isBlocked && isBlocked(candidate[0],candidate[1],0.42))) break
+      target.current=(target.current+1)%route.length
+      guard++
+    }
+    const dest=route[target.current]
+    if(!dest){ setWalking(false); return }
     const dx=dest[0]-p.x, dz=dest[1]-p.z, dist=Math.hypot(dx,dz)
-    if(dist<0.18){ target.current=(target.current+1)%route.length; pause.current=0.7+(index%3)*0.35; return }
-    const speed=1.0+(index%4)*0.12, step=Math.min(dist,speed*dt)
-    p.x+=dx/dist*step; p.z+=dz/dist*step
-    ref.current.rotation.y=Math.atan2(dx,dz)
+    if(dist<0.55){
+      target.current=(target.current+1)%route.length
+      pause.current=0.35+(index%4)*0.2
+      stuck.current=0
+      setWalking(false)
+      return
+    }
+    const speed=0.95+(index%4)*0.12
+    const step=Math.min(dist,speed*Math.min(dt,0.05))
+    const desired=Math.atan2(dx,dz)
+    // เลือกเฉพาะทิศที่ขยับเข้าใกล้ waypoint จริง ลดอาการหมุนวนที่เดิม
+    const offsets=[0,0.28,-0.28,0.58,-0.58,0.9,-0.9,1.25,-1.25,1.65,-1.65]
+    let best=null, bestScore=Infinity
+    for(const offset of offsets){
+      const angle=desired+offset
+      const vx=Math.sin(angle), vz=Math.cos(angle)
+      const nx=p.x+vx*step, nz=p.z+vz*step
+      if(isBlocked && isBlocked(nx,nz,0.42)) continue
+      const remaining=Math.hypot(dest[0]-nx,dest[1]-nz)
+      const progress=dist-remaining
+      if(progress < 0.012) continue
+      const score=remaining+Math.abs(offset)*0.16
+      if(score<bestScore){best={x:nx,z:nz,vx,vz};bestScore=score}
+    }
+    if(best){
+      p.x=best.x; p.z=best.z
+      ref.current.rotation.y=Math.atan2(best.vx,best.vz)
+      stuck.current=0
+      setWalking(true)
+    } else {
+      stuck.current+=dt
+      setWalking(false)
+    }
+    // ถ้าทางตันจริง ให้ข้าม waypoint แทนการหมุนหาทางไม่รู้จบ
+    if(stuck.current>0.85){
+      target.current=(target.current+1)%route.length
+      stuck.current=0
+    }
   })
-  return <group ref={ref} position={[route[0][0],0,route[0][1]]}>
+  return <group ref={ref} position={[spawn.current[0],0,spawn.current[1]]}>
     <Character profile={{...defaultProfile,name,gender,hairstyle:gender==='boy'?'short':['long','bob','ponytail','shoulder'][index%4],hair,outfit,skin:['light','warm','tan'][index%3]}} moving={walking} scale={0.76}/>
-    <Text position={[0,2.45,0]} fontSize={0.17} color="#fff7e6" outlineWidth={0.035} outlineColor="#26354c" anchorX="center">{name}</Text>
+    <Text position={[0,2.18,0]} fontSize={0.18} color="#fff7e6" outlineWidth={0.035} outlineColor="#26354c" anchorX="center">{name}</Text>
   </group>
+}
+
+function TouchJoystick({ inputRef }) {
+  const [stick,setStick] = useState({x:0,y:0})
+  const pointerId = useRef(null)
+  const origin = useRef({x:0,y:0})
+  const radius = 43
+
+  const moveStick = (clientX,clientY) => {
+    const dx=clientX-origin.current.x, dy=clientY-origin.current.y
+    const length=Math.hypot(dx,dy)
+    const scale=length>radius ? radius/length : 1
+    const x=dx*scale, y=dy*scale
+    setStick({x,y})
+    inputRef.current={x:x/radius,z:y/radius}
+  }
+  const stopStick = () => {
+    pointerId.current=null
+    inputRef.current={x:0,z:0}
+    setStick({x:0,y:0})
+  }
+  return <div
+    className="touch-joystick"
+    aria-label="Touch movement joystick"
+    onPointerDown={event=>{
+      event.preventDefault()
+      pointerId.current=event.pointerId
+      const rect=event.currentTarget.getBoundingClientRect()
+      origin.current={x:rect.left+rect.width/2,y:rect.top+rect.height/2}
+      event.currentTarget.setPointerCapture(event.pointerId)
+      moveStick(event.clientX,event.clientY)
+    }}
+    onPointerMove={event=>{
+      if(pointerId.current!==event.pointerId) return
+      event.preventDefault()
+      moveStick(event.clientX,event.clientY)
+    }}
+    onPointerUp={event=>{ if(pointerId.current===event.pointerId) stopStick() }}
+    onPointerCancel={stopStick}
+    onLostPointerCapture={stopStick}
+  >
+    <span className="touch-joystick-ring">MOVE</span>
+    <span className="touch-joystick-knob" style={{transform:`translate(${stick.x}px,${stick.y}px)`}} />
+  </div>
 }
 
 function ChristmasLights() {
@@ -780,6 +941,72 @@ function Snowfall() {
     <bufferGeometry><bufferAttribute attach="attributes-position" args={[positions, 3]} /></bufferGeometry>
     <pointsMaterial color="#f5fbff" size={0.16} sizeAttenuation transparent opacity={0.88} depthWrite={false} />
   </points>
+}
+
+function FloatingCloud({ position, speed = 0.45, scale = 1 }) {
+  const ref = useRef()
+  useFrame((_, dt) => {
+    if (!ref.current) return
+    ref.current.position.x += speed * dt
+    if (ref.current.position.x > 34) ref.current.position.x = -34
+  })
+  return <group ref={ref} position={position} scale={scale}>
+    <mesh position={[-0.65,0,0]}><sphereGeometry args={[0.72,14,10]}/><meshStandardMaterial color="#ffffff" roughness={1}/></mesh>
+    <mesh position={[0,0.22,0]}><sphereGeometry args={[0.92,14,10]}/><meshStandardMaterial color="#ffffff" roughness={1}/></mesh>
+    <mesh position={[0.72,0,0]}><sphereGeometry args={[0.66,14,10]}/><meshStandardMaterial color="#ffffff" roughness={1}/></mesh>
+  </group>
+}
+
+function FloatingBalloon({ position, color = '#e98b9a', phase = 0 }) {
+  const ref = useRef()
+  useFrame((state) => {
+    if (!ref.current) return
+    ref.current.position.y = position[1] + Math.sin(state.clock.elapsedTime * 0.75 + phase) * 0.28
+    ref.current.rotation.z = Math.sin(state.clock.elapsedTime * 0.45 + phase) * 0.045
+  })
+  return <group ref={ref} position={position}>
+    <mesh position={[0,0.72,0]} scale={[0.62,0.82,0.56]}><sphereGeometry args={[0.72,16,12]}/><meshStandardMaterial color={color} roughness={0.48}/></mesh>
+    <mesh position={[0,0.02,0]}><cylinderGeometry args={[0.2,0.17,0.24,8]}/><meshStandardMaterial color="#9b7658"/></mesh>
+    <mesh position={[-0.12,0.2,0]}><cylinderGeometry args={[0.012,0.012,0.72,5]}/><meshStandardMaterial color="#8c796b"/></mesh>
+    <mesh position={[0.12,0.2,0]}><cylinderGeometry args={[0.012,0.012,0.72,5]}/><meshStandardMaterial color="#8c796b"/></mesh>
+    <mesh position={[0,0.42,0]}><torusGeometry args={[0.24,0.025,6,16]}/><meshStandardMaterial color="#f7e2b0"/></mesh>
+  </group>
+}
+
+function AmbientTownLife() {
+  return <>
+    <FloatingCloud position={[-27,8,-16]} speed={0.34} scale={1.1}/>
+    <FloatingCloud position={[2,10,-24]} speed={0.24} scale={0.78}/>
+    <FloatingCloud position={[-18,7,18]} speed={0.29} scale={0.9}/>
+    <FloatingBalloon position={[-18,5,-4]} color="#e98b9a" phase={0}/>
+    <FloatingBalloon position={[20,6,9]} color="#86b8dc" phase={2.2}/>
+    <FloatingBalloon position={[4,5,22]} color="#e7bd69" phase={4.1}/>
+  </>
+}
+
+function RemoteAvatar({ player }) {
+  const ref = useRef()
+  const [speech, setSpeech] = useState('')
+  const target = player.position || { x: 0, z: 9 }
+  useEffect(() => {
+    if (!player.speech) return
+    setSpeech(player.speech)
+    const timer = window.setTimeout(() => setSpeech(''), 4200)
+    return () => window.clearTimeout(timer)
+  }, [player.speech, player.speechAt])
+  useFrame((_, dt) => {
+    if (!ref.current) return
+    ref.current.position.x = THREE.MathUtils.damp(ref.current.position.x, target.x ?? 0, 10, dt)
+    ref.current.position.z = THREE.MathUtils.damp(ref.current.position.z, target.z ?? 0, 10, dt)
+    const targetRotation = Number.isFinite(target.rotation) ? target.rotation : 0
+    ref.current.rotation.y = THREE.MathUtils.damp(ref.current.rotation.y, targetRotation, 10, dt)
+  })
+  const remoteProfile = { ...defaultProfile, ...(player.profile || {}), name: player.name || player.profile?.name || 'เพื่อนนักผจญภัย' }
+  return <group ref={ref} position={[target.x ?? 0,0,target.z ?? 0]}>
+    <Character profile={remoteProfile} moving={Boolean(target.moving)} action={player.action || 'idle'} scale={0.88}/>
+    {speech && <Billboard position={[0,3.05,0]}><mesh><planeGeometry args={[Math.min(4.2, Math.max(2.2, speech.length * 0.12)),0.72]}/><meshBasicMaterial color="#fff8df" transparent opacity={0.96}/></mesh><Text fontSize={0.19} maxWidth={3.8} color="#29443f" anchorX="center" anchorY="middle">{speech}</Text></Billboard>}
+    <Billboard position={[0,2.28,0]}><Text fontSize={0.18} maxWidth={2.8} color="#fff8d9" outlineWidth={0.035} outlineColor="#17324a" anchorX="center" anchorY="middle">{remoteProfile.name}</Text></Billboard>
+  </group>
 }
 
 function CityMailbox({ position, color = '#c94f58' }) {
@@ -865,11 +1092,19 @@ function PlaceDecorations({ place }) {
 }
 
 /* โลก 3D */
-function World({ profile, action, onAction }) {
+function World({ profile, action, onAction, moveInput, remotePlayers = {}, chatOpen = false, speech = '' }) {
   const player = useRef()
   const keys = useRef({})
+  const spawn = useRef(null)
+  if (!spawn.current) spawn.current = [(Math.random() - 0.5) * 4.8, 8.5 + Math.random() * 3]
   const cam = useRef(new THREE.Vector3())
+  const controls = useRef()
+  const previousCameraTarget = useRef(null)
   const dir = useRef(new THREE.Vector3())
+  const movementVelocity = useRef(new THREE.Vector3())
+  const cameraForward = useRef(new THREE.Vector3())
+  const cameraRight = useRef(new THREE.Vector3())
+  const worldUp = useRef(new THREE.Vector3(0, 1, 0))
   const last = useRef(0)
   const started = useRef(false)
   const [moving, setMoving] = useState(false)
@@ -897,17 +1132,75 @@ function World({ profile, action, onAction }) {
     {name:'พี่เมฆ',gender:'boy',outfit:'mint',hair:'black',route:[[10,-10],[13,-8],[17,-9],[19,-12],[16,-15],[12,-14]]},
     {name:'น้องดาว',outfit:'pink',hair:'blonde',route:[[-20,-10],[-18,-13],[-15,-15],[-12,-13],[-14,-10]]}
   ]
-  const isBlocked = (x, z) => places.some(place => Math.abs(x - place.pos[0]) < 3.9 && Math.abs(z - place.pos[1]) < 3.35) || trees.some(([tx, , tz]) => Math.hypot(x - tx, z - tz) < 1.25) || snowmen.some(([sx, , sz]) => Math.hypot(x - sx, z - sz) < 0.95) || signs.some(([sx, , sz]) => Math.hypot(x - sx, z - sz) < 0.9)
+  // หมวดคำศัพท์ 10 หมวด วางตามทางเดินรอบขอบเมือง ไม่ทับอาคาร
+  const extraVocabularyBoards = [
+    { x: -27, z: -18, category: 'numbers', rotation: [0, Math.PI / 2, 0] },
+    { x: -27, z: -6, category: 'fruits', rotation: [0, Math.PI / 2, 0] },
+    { x: -27, z: 6, category: 'colors', rotation: [0, Math.PI / 2, 0] },
+    { x: -27, z: 18, category: 'animals', rotation: [0, Math.PI / 2, 0] },
+    { x: 27, z: -18, category: 'food', rotation: [0, -Math.PI / 2, 0] },
+    { x: 27, z: -6, category: 'family', rotation: [0, -Math.PI / 2, 0] },
+    { x: 27, z: 6, category: 'body', rotation: [0, -Math.PI / 2, 0] },
+    { x: 27, z: 18, category: 'transport', rotation: [0, -Math.PI / 2, 0] },
+    { x: -11, z: -23, category: 'greetings', rotation: [0, 0, 0] },
+    { x: 11, z: 23, category: 'daily', rotation: [0, Math.PI, 0] }
+  ]
+  const placeBoardPositions = places.map(p => {
+    // Move the Thai tutor sign to the side of its building, clear of the central Christmas tree.
+    if (p.id === 'tutor') {
+      const x = 6.8, z = -13.4
+      return { x, z, rotation: [0, Math.atan2(-x, -z), 0] }
+    }
+    const length = Math.hypot(p.pos[0], p.pos[1])
+    const dx = length > 0.001 ? -p.pos[0] / length : 1
+    const dz = length > 0.001 ? -p.pos[1] / length : 0
+    const angle = Math.atan2(dx, dz)
+    return { x: p.pos[0] + dx * 7.8, z: p.pos[1] + dz * 7.8, rotation: [0, angle, 0] }
+  })
+  const fixedObstacles = useMemo(() => [
+    // ป้ายเป็นของตกแต่ง: ไม่ใส่เสาป้ายใน collision เพื่อให้ผู้เล่นเดินผ่านได้
+    ...trees.map(([x,,z])=>({x,z,r:1.05})),
+    ...snowmen.map(([x,,z])=>({x,z,r:0.78})),
+    ...signs.map(([x,,z])=>({x,z,r:0.78})),
+    {x:-22,z:-15,r:0.62},{x:22,z:15,r:0.62},
+    {x:-19,z:15,r:0.95},{x:19,z:-15,r:0.95},
+    {x:-5,z:-23,r:0.42},{x:5,z:-23,r:0.42},
+    {x:-5,z:23,r:0.42},{x:5,z:23,r:0.42},
+    {x:0,z:-8,r:1.05},
+    {x:-1.2,z:-6.2,r:0.42},{x:1.15,z:-6.4,r:0.42},{x:0.2,z:-5.8,r:0.42},
+    {x:-3,z:14,r:0.42},{x:3,z:14,r:0.42},{x:-23,z:-14,r:0.42},{x:22,z:15,r:0.42}
+  ], [])
+  const isBlocked = (x,z,radius=0.42) => {
+    if(x < -29+radius || x > 29-radius || z < -25+radius || z > 25-radius) return true
+    const hitsBuilding=places.some(p=>
+      Math.abs(x-p.pos[0]) < 3.72+radius &&
+      Math.abs(z-p.pos[1]) < 3.08+radius
+    )
+    if(hitsBuilding) return true
+    return fixedObstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+radius)
+  }
 
   useEffect(() => {
+    const isTyping = target => {
+      if (!target) return false
+      const tag = target.tagName?.toLowerCase()
+      return tag === 'input' || tag === 'textarea' || tag === 'select' || target.isContentEditable
+    }
     const down = e => {
+      if (chatOpen || isTyping(e.target)) {
+        keys.current = {}
+        return
+      }
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault()
       keys.current[e.code] = true
       if (e.code === 'KeyE') onAction('interact')
       if (e.code === 'KeyF') onAction('phrases')
       if (e.code === 'KeyG') onAction('gestures')
     }
-    const up = e => { keys.current[e.code] = false }
+    const up = e => {
+      if (chatOpen || isTyping(e.target)) { keys.current = {}; return }
+      keys.current[e.code] = false
+    }
     const blur = () => { keys.current = {} }
     window.addEventListener('keydown', down, { passive: false })
     window.addEventListener('keyup', up)
@@ -922,50 +1215,93 @@ function World({ profile, action, onAction }) {
   useFrame((state, dt) => {
     if (!player.current) return
     if (!started.current) {
-      player.current.position.set(0, 0, 9)
+      player.current.position.set(spawn.current[0], 0, spawn.current[1])
       started.current = true
     }
     const k = keys.current
-    const x = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0)
-    const z = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0)
-    dir.current.set(x, 0, z)
-    const movingNow = dir.current.lengthSq() > 0
+    const keyboardX=(k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0)
+    const keyboardZ=(k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0)
+    const touchX=moveInput?.current?.x || 0
+    const touchZ=moveInput?.current?.z || 0
+    const inputX=THREE.MathUtils.clamp(keyboardX+touchX,-1,1)
+    const inputZ=THREE.MathUtils.clamp(keyboardZ+touchZ,-1,1)
+    // Convert input from camera space to world space so forward always follows the view.
+    state.camera.getWorldDirection(cameraForward.current)
+    cameraForward.current.y = 0
+    if (cameraForward.current.lengthSq() < 0.0001) cameraForward.current.set(0,0,-1)
+    cameraForward.current.normalize()
+    cameraRight.current.crossVectors(cameraForward.current, worldUp.current).normalize()
+    dir.current.set(0,0,0)
+      .addScaledVector(cameraRight.current, inputX)
+      .addScaledVector(cameraForward.current, -inputZ)
+    if (dir.current.lengthSq() > 1) dir.current.normalize()
+
+    const safeDt = Math.min(dt, 0.05)
+    const movingInput = dir.current.lengthSq() > 0.0001
+    const targetSpeed = movingInput ? 5.2 : 0
+    if (movingInput) dir.current.normalize().multiplyScalar(targetSpeed)
+    // Smooth acceleration and braking instead of stepping at a fixed rate.
+    const blend = 1 - Math.exp(-(movingInput ? 13 : 16) * safeDt)
+    movementVelocity.current.lerp(dir.current, blend)
+    if (movementVelocity.current.lengthSq() < 0.0025) movementVelocity.current.set(0,0,0)
+    const movingNow = movementVelocity.current.lengthSq() > 0.025
     setMoving(v => v === movingNow ? v : movingNow)
 
     if (movingNow) {
-      dir.current.normalize()
-      const step = 5.2 * Math.min(dt, 0.05)
       const current = player.current.position
-      const nextX = THREE.MathUtils.clamp(current.x + dir.current.x * step, -29, 29)
-      const nextZ = THREE.MathUtils.clamp(current.z + dir.current.z * step, -25, 25)
-      // อาคารเป็นสิ่งกีดขวางจริง: ผู้เล่นเดินทะลุกำแพงไม่ได้
+      const stepX = movementVelocity.current.x * safeDt
+      const stepZ = movementVelocity.current.z * safeDt
+      const nextX = THREE.MathUtils.clamp(current.x + stepX, -29, 29)
+      const nextZ = THREE.MathUtils.clamp(current.z + stepZ, -25, 25)
       const blocked = isBlocked(nextX, nextZ)
       if (!blocked) {
         current.x = nextX
         current.z = nextZ
       } else {
-        // อนุญาตให้ไถลขนานกำแพงแทนการหยุดแข็ง ๆ
+        // Slide along walls; cancel only the blocked velocity axis.
         if (!isBlocked(nextX, current.z)) current.x = nextX
+        else movementVelocity.current.x = 0
         if (!isBlocked(current.x, nextZ)) current.z = nextZ
+        else movementVelocity.current.z = 0
       }
-      player.current.rotation.y = Math.atan2(dir.current.x, dir.current.z)
+      const faceX = movementVelocity.current.x
+      const faceZ = movementVelocity.current.z
+      if (faceX*faceX + faceZ*faceZ > 0.02) {
+        const desiredRotation = Math.atan2(faceX, faceZ)
+        let angleDelta = THREE.MathUtils.euclideanModulo(desiredRotation-player.current.rotation.y+Math.PI, Math.PI*2)-Math.PI
+        player.current.rotation.y += angleDelta * (1-Math.exp(-14*safeDt))
+      }
     }
 
     player.current.position.x = THREE.MathUtils.clamp(player.current.position.x, -29, 29)
     player.current.position.z = THREE.MathUtils.clamp(player.current.position.z, -25, 25)
     const p = player.current.position
-    cam.current.set(p.x + 8, 8, p.z + 10)
-    state.camera.position.lerp(cam.current, 1 - Math.exp(-4 * dt))
-    state.camera.lookAt(p.x, 1.1, p.z)
+    if (controls.current) {
+      if (!previousCameraTarget.current) {
+        controls.current.target.set(p.x, 1.1, p.z)
+        state.camera.position.set(p.x + 8, 8, p.z + 10)
+        previousCameraTarget.current = new THREE.Vector3(p.x, 1.1, p.z)
+      } else {
+        const dx = p.x - previousCameraTarget.current.x
+        const dz = p.z - previousCameraTarget.current.z
+        state.camera.position.x += dx
+        state.camera.position.z += dz
+        controls.current.target.x += dx
+        controls.current.target.z += dz
+        previousCameraTarget.current.set(p.x, 1.1, p.z)
+      }
+      controls.current.update()
+    }
 
-    if (state.clock.elapsedTime - last.current > 0.3) {
-      onAction('position', { x: p.x, z: p.z, moving: movingNow })
+    if (state.clock.elapsedTime - last.current > 0.14) {
+      onAction('position', { x: p.x, z: p.z, moving: movingNow, rotation: player.current.rotation.y })
       last.current = state.clock.elapsedTime
     }
   })
 
 
   return <>
+    <OrbitControls ref={controls} enableDamping dampingFactor={0.09} enablePan={false} enableRotate enableZoom minDistance={7} maxDistance={22} minPolarAngle={0.48} maxPolarAngle={1.38} rotateSpeed={0.72} />
     <color attach="background" args={['#dce9f8']} />
     <fog attach="fog" args={['#dce9f8', 52, 105]} />
     <ambientLight intensity={1.35} />
@@ -992,10 +1328,22 @@ function World({ profile, action, onAction }) {
       <planeGeometry args={[65, 7]} />
       <meshStandardMaterial color="#a9c6dc" roughness={0.92} />
     </mesh>
+    <AmbientTownLife />
     {places.map(p => <Building key={p.id} p={p} />)}
-    {places.map((p,i) => <VocabularyBoard key={`vocab-${p.id}`} position={[p.pos[0]-4.7,0,p.pos[1]+1.2]} place={p} />)}
+    {places.map((p,i) => <VocabularyBoard
+      key={`vocab-place-${p.id}`}
+      position={[placeBoardPositions[i].x,0,placeBoardPositions[i].z]}
+      rotation={placeBoardPositions[i].rotation}
+      place={p}
+    />)}
+    {extraVocabularyBoards.map((board, index) => <VocabularyBoard
+      key={`vocab-category-${board.category}`}
+      position={[board.x,0,board.z]}
+      rotation={board.rotation}
+      category={board.category}
+    />)}
     {places.map(p => <PlaceDecorations key={`place-decor-${p.id}`} place={p}/>)}
-    {townNPCs.map((npc,i)=><WanderingNPC key={`town-npc-${i}`} index={i} {...npc}/>)}
+    {townNPCs.map((npc,i)=><WanderingNPC key={`town-npc-${i}`} index={i} {...npc} isBlocked={isBlocked}/>)}
     <CityMailbox position={[-22,0,-15]} />
     <CityMailbox position={[22,0,15]} color="#4f789b" />
     <CityBench position={[-19,0,15]} />
@@ -1017,15 +1365,18 @@ function World({ profile, action, onAction }) {
       {Array.from({length:26},(_,i)=>{const a=i*2.4;const r=0.8+(i%5)*0.32;return <mesh key={`tree-light-${i}`} position={[Math.cos(a)*r,1.8+(i%6)*0.95,-7+Math.sin(a)*r]}><sphereGeometry args={[0.12,10,8]}/><meshStandardMaterial color={['#ff6677','#ffd76b','#77e0bd','#8fc8ff'][i%4]} emissive={['#ff6677','#ffd76b','#77e0bd','#8fc8ff'][i%4]} emissiveIntensity={2}/></mesh>})}
       <Gift position={[-1.2,0,-6.2]}/><Gift position={[1.15,0,-6.4]} color="#4c9d7c"/><Gift position={[0.2,0,-5.8]} color="#6d7dc3"/>
     </group>
-    {[[-24,0,12],[24,0,12],[-12,0,-23],[13,0,23],[-4,0,18],[5,0,-20]].map((p,i)=><FlowerPatch key={`flowers-${i}`} position={p}/>)}
+    {[[-24,0,12],[24,0,12],[-12,0,-23],[13,0,23],[-4,0,18],[5,0,-20],[-21,0,-20],[21,0,20],[-17,0,22],[17,0,-22],[-27,0,2],[27,0,-2]].map((p,i)=><FlowerPatch key={`flowers-${i}`} position={p}/>)}
     {[[-3,0,14],[3,0,14],[-23,0,-14],[22,0,15]].map((p,i)=><Gift key={`road-gift-${i}`} position={p} color={['#d85f70','#4c9d7c','#6d7dc3','#e3b94f'][i]}/>)}
     {trees.map((p, i) => <Tree key={i} position={p} />)}
     {snowmen.map((p, i) => <Snowman key={`snow-${i}`} position={p} />)}
     {signs.map(([x, y, z, title, subtitle], i) => <Signpost key={`sign-${i}`} position={[x, y, z]} title={title} subtitle={subtitle} />)}
     <group ref={player}>
       <Character profile={profile} moving={moving} action={action} />
-
+      {speech && <Billboard position={[0,3.05,0]}><mesh><planeGeometry args={[Math.min(4.2, Math.max(2.2, speech.length * 0.12)),0.72]}/><meshBasicMaterial color="#fff8df" transparent opacity={0.96}/></mesh><Text fontSize={0.19} maxWidth={3.8} color="#29443f" anchorX="center" anchorY="middle">{speech}</Text></Billboard>}
     </group>
+    {Object.entries(remotePlayers).map(([id, remote]) => (
+      <RemoteAvatar key={id} player={remote} />
+    ))}
   </>
 }
 
@@ -1212,9 +1563,164 @@ function App() {
   const [modal, setModal] = useState('')
   const [position, setPosition] = useState({ x: 0, z: 0 })
   const [gesture, setGesture] = useState('idle')
+  const [speech, setSpeech] = useState('')
+  const [showQuest,setShowQuest] = useState(true)
+  const [onlineStatus, setOnlineStatus] = useState('connecting')
+  const [onlinePlayers, setOnlinePlayers] = useState({})
+  const [chatOpen, setChatOpen] = useState(false)
+  const [chatDraft, setChatDraft] = useState('')
+  const [chatMessages, setChatMessages] = useState([])
+  const channelRef = useRef(null)
+  const onlineUserId = useRef(null)
+  const currentPositionRef = useRef({ x: 0, z: 9, moving: false, rotation: 0 })
+  const profileRef = useRef(profile)
+  profileRef.current = profile
+  const moveInput = useRef({x:0,z:0})
   const [soundVolume, setSoundVolume] = useState(0.38)
   const [musicOn, setMusicOn] = useState(false)
   const [musicVolume, setMusicVolume] = useState(0.12)
+  useEffect(() => {
+    if (screen !== 'game') return
+    setOnlineStatus('connecting')
+    if (!onlineConfigured || !supabase) {
+      setOnlineStatus('setup')
+      return
+    }
+    let active = true
+    let channel = null
+
+    const connect = async () => {
+      let { data: { session } } = await supabase.auth.getSession()
+      if (!session) {
+        const result = await supabase.auth.signInAnonymously()
+        if (result.error) throw result.error
+        session = result.data.session
+      }
+      if (!active || !session?.user?.id) return
+      const userId = session.user.id
+      onlineUserId.current = userId
+
+      const { data: cloudSave, error: cloudError } = await supabase
+        .from('game_profiles')
+        .select('profile, completed, display_name')
+        .eq('user_id', userId)
+        .maybeSingle()
+      if (cloudError) console.warn('Cloud save load:', cloudError.message)
+      if (active && cloudSave?.profile) {
+        const restored = { ...defaultProfile, ...cloudSave.profile, completed: cloudSave.completed || cloudSave.profile.completed || [] }
+        setProfile(restored)
+        localStorage.setItem(SAVE_KEY, JSON.stringify({ account: { id: userId, name: restored.name, role: restored.role, guest: true }, profile: restored }))
+      }
+
+      channel = supabase.channel('thai-world-town-main', {
+        config: { presence: { key: userId }, broadcast: { self: false, ack: true } }
+      })
+      channel
+        .on('presence', { event: 'sync' }, () => {
+          const presence = channel.presenceState()
+          const next = {}
+          Object.entries(presence).forEach(([key, metas]) => {
+            metas.forEach(meta => {
+              const id = meta.userId || key
+              if (id !== userId) next[id] = { ...meta, userId: id }
+            })
+          })
+          setOnlinePlayers(previous => {
+            const merged = { ...next }
+            Object.entries(previous).forEach(([id, value]) => { if (merged[id]) merged[id] = { ...value, ...merged[id] } })
+            return merged
+          })
+        })
+        .on('broadcast', { event: 'player-update' }, ({ payload }) => {
+          if (!active || !payload?.userId || payload.userId === userId) return
+          setOnlinePlayers(previous => ({ ...previous, [payload.userId]: { ...previous[payload.userId], ...payload } }))
+        })
+        .on('broadcast', { event: 'player-request' }, () => {
+          if (!active || !channel) return
+          const currentProfile = profileRef.current
+          channel.send({
+            type: 'broadcast',
+            event: 'player-update',
+            payload: {
+              userId,
+              name: currentProfile.name || 'นักผจญภัย',
+              profile: currentProfile,
+              position: currentPositionRef.current
+            }
+          })
+        })
+        .on('broadcast', { event: 'player-action' }, ({ payload }) => {
+          if (!active || !payload?.userId || payload.userId === userId) return
+          setOnlinePlayers(previous => ({ ...previous, [payload.userId]: { ...previous[payload.userId], ...payload } }))
+        })
+        .on('broadcast', { event: 'player-speech' }, ({ payload }) => {
+          if (!active || !payload?.userId || payload.userId === userId || !payload?.text) return
+          setOnlinePlayers(previous => ({ ...previous, [payload.userId]: { ...previous[payload.userId], ...payload, speech: payload.text, speechAt: payload.speechAt || Date.now() } }))
+          speak(payload.text, 0.88, payload.voiceGender || 'female')
+        })
+        .on('broadcast', { event: 'player-chat' }, ({ payload }) => {
+          if (!active || !payload?.name || !payload?.message) return
+          setChatMessages(previous => [...previous.slice(-39), { ...payload, id: `${Date.now()}-${Math.random()}` }])
+        })
+        .subscribe(async status => {
+          if (!active) return
+          if (status === 'SUBSCRIBED') {
+            setOnlineStatus('online')
+            const currentProfile = profileRef.current
+            const presence = { userId, name: currentProfile.name || 'นักผจญภัย', profile: currentProfile, position: { x: 0, z: 9, moving: false } }
+            await channel.track(presence)
+            await channel.send({ type: 'broadcast', event: 'player-update', payload: presence })
+            // ผู้เล่นที่เพิ่งเข้ามาขอตำแหน่งล่าสุดจากทุกคนในเมือง
+            await channel.send({ type: 'broadcast', event: 'player-request', payload: { requesterId: userId } })
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            setOnlineStatus('error')
+          }
+        })
+      channelRef.current = channel
+    }
+
+    connect().catch(error => {
+      console.error('Online connection failed:', error)
+      if (active) setOnlineStatus('error')
+    })
+
+    return () => {
+      active = false
+      channelRef.current = null
+      onlineUserId.current = null
+      setOnlinePlayers({})
+      if (channel && supabase) supabase.removeChannel(channel)
+    }
+  }, [screen])
+
+  useEffect(() => {
+    if (screen !== 'game' || !supabase || !onlineUserId.current || onlineStatus !== 'online') return
+    const timeout = window.setTimeout(async () => {
+      const userId = onlineUserId.current
+      if (!userId) return
+      const { error } = await supabase.from('game_profiles').upsert({
+        user_id: userId,
+        display_name: profile.name || 'นักผจญภัย',
+        profile,
+        completed: profile.completed || [],
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'user_id' })
+      if (error) console.warn('Cloud save failed:', error.message)
+    }, 700)
+    return () => window.clearTimeout(timeout)
+  }, [profile, screen, onlineStatus])
+
+  useEffect(() => {
+    if (onlineStatus !== 'online' || !channelRef.current || !onlineUserId.current) return
+    const presence = {
+      userId: onlineUserId.current,
+      name: profile.name || 'นักผจญภัย',
+      profile,
+      position
+    }
+    channelRef.current.track(presence)
+    channelRef.current.send({ type: 'broadcast', event: 'player-update', payload: presence })
+  }, [profile, onlineStatus])
   useEffect(() => { masterVolume = soundVolume }, [soundVolume])
   useEffect(() => { winterMusicVolume = musicVolume }, [musicVolume])
   useEffect(() => () => stopWinterMusic(), [])
@@ -1256,7 +1762,13 @@ function App() {
 
   const triggerGesture = useCallback(action => {
     setGesture(action)
-    window.setTimeout(() => setGesture('idle'), 2400)
+    const channel = channelRef.current
+    const userId = onlineUserId.current
+    if (channel && userId) channel.send({ type: 'broadcast', event: 'player-action', payload: { userId, action } })
+    window.setTimeout(() => {
+      setGesture('idle')
+      if (channel && userId) channel.send({ type: 'broadcast', event: 'player-action', payload: { userId, action: 'idle' } })
+    }, 2400)
   }, [])
 
   const onAction = useCallback((type, data) => {
@@ -1267,9 +1779,30 @@ function App() {
     }
     if (type === 'phrases') setModal('phrases')
     if (type === 'gestures') setModal('gestures')
-    if (type === 'position') setPosition(data)
+    if (type === 'position') {
+      currentPositionRef.current = data
+      if (Math.floor(data.x) !== Math.floor(position.x) || Math.floor(data.z) !== Math.floor(position.z)) setPosition(data)
+      const channel = channelRef.current
+      const userId = onlineUserId.current
+      if (channel && userId) {
+        channel.send({ type: 'broadcast', event: 'player-update', payload: {
+          userId, name: profileRef.current.name || 'นักผจญภัย',
+          profile: profileRef.current, position: data
+        } })
+      }
+    }
   }, [position])
 
+
+  const sendChat = event => {
+    event.preventDefault()
+    const message = chatDraft.trim().slice(0, 180)
+    if (!message) return
+    const payload = { name: profile.name || 'นักผจญภัย', message, sentAt: Date.now() }
+    setChatMessages(previous => [...previous.slice(-39), { ...payload, id: `${Date.now()}-self`, self: true }])
+    if (channelRef.current) channelRef.current.send({ type: 'broadcast', event: 'player-chat', payload })
+    setChatDraft('')
+  }
 
   const toggleVoice = () => {
     const next = { ...profile, voiceGender: profile.voiceGender === 'female' ? 'male' : 'female' }
@@ -1280,6 +1813,7 @@ function App() {
 
   const logout = () => {
     stopSpeech()
+    if (supabase) supabase.auth.signOut()
     localStorage.removeItem(SAVE_KEY)
     setAccount(null)
     setProfile(defaultProfile)
@@ -1293,37 +1827,74 @@ function App() {
 
   return <main className="game-shell">
     <Canvas shadows camera={{ position: [8, 8, 10], fov: 52 }} dpr={[1, 1.5]}>
-      <World profile={profile} action={gesture} onAction={onAction} />
+      <World profile={profile} action={gesture} onAction={onAction} moveInput={moveInput} remotePlayers={onlinePlayers} chatOpen={chatOpen} speech={speech} />
     </Canvas>
+    {!chatOpen && <TouchJoystick inputRef={moveInput} />}
+    <div className="touch-camera-hint">ลากนิ้วบนพื้นที่ว่างเพื่อหมุนกล้อง · ใช้ 2 นิ้วเพื่อซูม</div>
 
     <header className="topbar">
       <div className="brand"><span>🎄</span><div><b>THAI WORLD</b><small>WINTER TOWN · THAI ADVENTURES</small></div></div>
       <div className="player-chip">
+        <span className={`online-pill ${onlineStatus}`} title={onlineStatus === 'online' ? 'เชื่อมต่อเมืองออนไลน์แล้ว' : 'สถานะการเชื่อมต่อ'}>
+          {onlineStatus === 'online' ? `🟢 ออนไลน์ ${Object.keys(onlinePlayers).length + 1}` : onlineStatus === 'setup' ? '⚪ ยังไม่ตั้งค่าออนไลน์' : onlineStatus === 'error' ? '🔴 เชื่อมต่อไม่ได้' : '🟡 กำลังเชื่อมต่อ'}
+        </span>
         <span>🧭 {profile.completed.length}/{places.length} สถานที่</span>
+        <button onClick={() => setChatOpen(v => !v)}>💬 แชต</button>
         <button onClick={() => setScreen('creator')}>ตัวละคร</button>
         <button onClick={toggleVoice}>{voiceGender === 'female' ? '👩 เสียงหญิง' : '👨 เสียงชาย'}</button>
         <button onClick={toggleMusic}>{musicOn ? '🎵 ปิดเพลง' : '🎄 เปิดเพลง'}</button>
         <label className="volume-control" title="ระดับเสียงเพลงคริสต์มาส">🎶 <input aria-label="ระดับเสียงเพลง" type="range" min="0" max="0.3" step="0.01" value={musicVolume} onChange={e=>setMusicVolume(Number(e.target.value))}/></label>
         <label className="volume-control" title="ระดับเสียงพูดและเอฟเฟกต์">🔉 <input aria-label="ระดับเสียง" type="range" min="0" max="1" step="0.05" value={soundVolume} onChange={e => setSoundVolume(Number(e.target.value))} /></label>
         <button onClick={() => window.open('https://thai-language-world.vercel.app/', '_blank', 'noopener,noreferrer')}>🌐 กลับไปเรียนภาษาไทย</button>
-<button onClick={logout}>ออก</button>
+<button onClick={() => setShowQuest(v=>!v)}>{showQuest ? 'ซ่อนภารกิจ' : 'ภารกิจ'}</button>
+        <button onClick={logout}>ออก</button>
       </div>
     </header>
 
-    <aside className="quest-hud">
+    {showQuest && <aside className="quest-hud">
       <small>YOUR JOURNEY · {profile.role === 'teacher' ? 'TEACHER' : 'ADVENTURER'}</small>
       <h3>🌟 สำรวจโลกภาษาไทย</h3>
       <p>เดินสำรวจ คุยกับ NPC และทำภารกิจภาษาไทย</p>
       <div className="progress-track"><i style={{ width: `${Math.min(100, profile.completed.length / places.length * 100)}%` }} /></div>
       <small>{profile.completed.length}/{places.length} สถานที่ที่ผ่านภารกิจ</small>
       <div className="mini-places">{places.map(p => <button key={p.id} onClick={() => setPlace(p)}><span>{p.emoji}</span>{p.name}</button>)}</div>
-    </aside>
+    </aside>}
 
-    <div className="controls-hud">
+    {!chatOpen && <div className="controls-hud">
       <b>🎮 ควบคุม</b>
       <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / ลูกศร เดิน · เลือกสถานที่เพื่อคุยกับ NPC</p>
       <p><kbd>F</kbd> ประโยคพูด · <kbd>G</kbd> ท่าทางที่รองรับ</p>
-    </div>
+    </div>}
+
+    {chatOpen && <section className="town-chat">
+      <header><b>💬 แชตเมือง · {Object.keys(onlinePlayers).length + (onlineStatus === 'online' ? 1 : 0)} คน</b><button onClick={() => setChatOpen(false)} aria-label="ปิดแชต">×</button></header>
+      <div className="town-chat-messages">
+        {chatMessages.length === 0 && <p className="chat-empty">ทักทายเพื่อนในเมืองได้เลย!</p>}
+        {chatMessages.map(message => <p key={message.id} className={message.self ? 'self' : ''}><b>{message.name}</b><span>{message.message}</span></p>)}
+      </div>
+      <form onSubmit={sendChat}>
+        <textarea
+          value={chatDraft}
+          onChange={event => setChatDraft(event.target.value)}
+          onKeyDown={event => {
+            event.stopPropagation()
+            if (event.key === 'Enter' && !event.shiftKey) {
+              event.preventDefault()
+              sendChat(event)
+            }
+          }}
+          onKeyUp={event => event.stopPropagation()}
+          onFocus={() => { moveInput.current = { x: 0, z: 0 } }}
+          rows={1}
+          maxLength={180}
+          autoComplete="off"
+          enterKeyHint="send"
+          placeholder="พิมพ์ข้อความ... (Enter ส่ง · Shift+Enter ขึ้นบรรทัดใหม่)"
+          aria-label="พิมพ์ข้อความแชต"
+        />
+        <button type="submit" disabled={!chatDraft.trim()}>ส่ง</button>
+      </form>
+    </section>}
 
     <div className="location-hud">📍 {position.x.toFixed(0)}, {position.z.toFixed(0)} · สำรวจโลก</div>
     <div className="quick-actions">
@@ -1338,7 +1909,7 @@ function App() {
     {modal === 'phrases' && <div className="overlay"><div className="place-card">
       <button className="x-button" onClick={() => setModal('')}>×</button>
       <h2>🗣️ ประโยคสำเร็จรูป</h2><p className="place-desc">กดเพื่อฟังเสียงและฝึกพูดตาม</p>
-      <div className="phrase-grid">{phrases.map(t => <button key={t} onClick={() => { speak(t, 0.88, voiceGender); sfx('tap') }}>🔊 {t}</button>)}</div>
+      <div className="phrase-grid">{phrases.map(t => <button key={t} onClick={() => { speak(t, 0.88, voiceGender); sfx('tap'); const channel=channelRef.current; const userId=onlineUserId.current; const speechAt=Date.now(); if(channel && userId) channel.send({ type:'broadcast', event:'player-speech', payload:{ userId, name:profile.name || 'นักผจญภัย', text:t, speechAt, voiceGender } }); setSpeech(t); window.setTimeout(() => setSpeech(''), 4200) }}>🔊 {t}</button>)}</div>
     </div></div>}
 
     {modal === 'gestures' && <div className="overlay"><div className="place-card">
