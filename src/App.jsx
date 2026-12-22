@@ -647,7 +647,7 @@ function Building({ p }) {
       {/* NPC ประจำสถานที่ */}
       <group position={[2.05, 0, 4.35]}>
         <Character profile={{ ...defaultProfile, name: p.npc, gender: 'girl', outfit: ['blue','mint','pink','purple','yellow','red','white'][index % 7], hairstyle: 'short' }} scale={0.72} />
-        <Text position={[0, 2.45, 0]} fontSize={0.25} color="#fff7d8" outlineWidth={0.04} outlineColor="#242044" anchorX="center">{p.npc}</Text>
+        <Text position={[0, 2.78, 0]} fontSize={0.25} color="#fff7d8" outlineWidth={0.04} outlineColor="#242044" anchorX="center">{p.npc}</Text>
         <Text position={[0, 2.18, 0]} fontSize={0.13} color="#bdeeff" outlineWidth={0.025} outlineColor="#242044" anchorX="center">กด E เพื่อพูดคุย</Text>
       </group>
     </group>
@@ -817,7 +817,7 @@ function WanderingNPC({ index, route, name, outfit, hair, gender='girl', isBlock
   })
   return <group ref={ref} position={[spawn.current[0],0,spawn.current[1]]}>
     <Character profile={{...defaultProfile,name,gender,hairstyle:gender==='boy'?'short':['long','bob','ponytail','shoulder'][index%4],hair,outfit,skin:['light','warm','tan'][index%3]}} moving={walking} scale={0.76}/>
-    <Text position={[0,2.18,0]} fontSize={0.18} color="#fff7e6" outlineWidth={0.035} outlineColor="#26354c" anchorX="center">{name}</Text>
+    <Text position={[0,2.48,0]} fontSize={0.18} color="#fff7e6" outlineWidth={0.035} outlineColor="#26354c" anchorX="center">{name}</Text>
   </group>
 }
 
@@ -1004,7 +1004,11 @@ function RemoteAvatar({ player }) {
   const remoteProfile = { ...defaultProfile, ...(player.profile || {}), name: player.name || player.profile?.name || 'เพื่อนนักผจญภัย' }
   return <group ref={ref} position={[target.x ?? 0,0,target.z ?? 0]}>
     <Character profile={remoteProfile} moving={Boolean(target.moving)} action={player.action || 'idle'} scale={0.88}/>
-    {speech && <Billboard position={[0,3.05,0]}><mesh><planeGeometry args={[Math.min(4.2, Math.max(2.2, speech.length * 0.12)),0.72]}/><meshBasicMaterial color="#fff8df" transparent opacity={0.96}/></mesh><Text fontSize={0.19} maxWidth={3.8} color="#29443f" anchorX="center" anchorY="middle">{speech}</Text></Billboard>}
+    {speech && <Billboard position={[0,3.62,0]}>
+      <mesh position={[0,0,-0.012]}><planeGeometry args={[Math.min(5.2, Math.max(2.6, speech.length * 0.075)) + 0.10, Math.min(1.65, Math.max(0.82, Math.ceil(speech.length / 42) * 0.30 + 0.12)) + 0.10]}/><meshBasicMaterial color="#f4d58a" transparent opacity={0.98}/></mesh>
+      <mesh><planeGeometry args={[Math.min(5.2, Math.max(2.6, speech.length * 0.075)), Math.min(1.65, Math.max(0.82, Math.ceil(speech.length / 42) * 0.30 + 0.12))]}/><meshBasicMaterial color="#17324a" transparent opacity={0.98}/></mesh>
+      <Text fontSize={0.20} maxWidth={4.85} lineHeight={1.12} color="#ffffff" outlineWidth={0.008} outlineColor="#102536" anchorX="center" anchorY="middle">{speech}</Text>
+    </Billboard>}
     <Billboard position={[0,2.28,0]}><Text fontSize={0.18} maxWidth={2.8} color="#fff8d9" outlineWidth={0.035} outlineColor="#17324a" anchorX="center" anchorY="middle">{remoteProfile.name}</Text></Billboard>
   </group>
 }
@@ -1372,7 +1376,11 @@ function World({ profile, action, onAction, moveInput, remotePlayers = {}, chatO
     {signs.map(([x, y, z, title, subtitle], i) => <Signpost key={`sign-${i}`} position={[x, y, z]} title={title} subtitle={subtitle} />)}
     <group ref={player}>
       <Character profile={profile} moving={moving} action={action} />
-      {speech && <Billboard position={[0,3.05,0]}><mesh><planeGeometry args={[Math.min(4.2, Math.max(2.2, speech.length * 0.12)),0.72]}/><meshBasicMaterial color="#fff8df" transparent opacity={0.96}/></mesh><Text fontSize={0.19} maxWidth={3.8} color="#29443f" anchorX="center" anchorY="middle">{speech}</Text></Billboard>}
+      {speech && <Billboard position={[0,3.62,0]}>
+      <mesh position={[0,0,-0.012]}><planeGeometry args={[Math.min(5.2, Math.max(2.6, speech.length * 0.075)) + 0.10, Math.min(1.65, Math.max(0.82, Math.ceil(speech.length / 42) * 0.30 + 0.12)) + 0.10]}/><meshBasicMaterial color="#f4d58a" transparent opacity={0.98}/></mesh>
+      <mesh><planeGeometry args={[Math.min(5.2, Math.max(2.6, speech.length * 0.075)), Math.min(1.65, Math.max(0.82, Math.ceil(speech.length / 42) * 0.30 + 0.12))]}/><meshBasicMaterial color="#17324a" transparent opacity={0.98}/></mesh>
+      <Text fontSize={0.20} maxWidth={4.85} lineHeight={1.12} color="#ffffff" outlineWidth={0.008} outlineColor="#102536" anchorX="center" anchorY="middle">{speech}</Text>
+    </Billboard>}
     </group>
     {Object.entries(remotePlayers).map(([id, remote]) => (
       <RemoteAvatar key={id} player={remote} />
@@ -1660,7 +1668,19 @@ function App() {
         })
         .on('broadcast', { event: 'player-chat' }, ({ payload }) => {
           if (!active || !payload?.name || !payload?.message) return
-          setChatMessages(previous => [...previous.slice(-39), { ...payload, id: `${Date.now()}-${Math.random()}` }])
+          const receivedAt = payload.sentAt || Date.now()
+          setChatMessages(previous => [...previous.slice(-39), { ...payload, id: `${receivedAt}-${Math.random()}` }])
+          if (payload.userId && payload.userId !== userId) {
+            setOnlinePlayers(previous => ({
+              ...previous,
+              [payload.userId]: {
+                ...previous[payload.userId],
+                name: payload.name,
+                speech: payload.message,
+                speechAt: receivedAt
+              }
+            }))
+          }
         })
         .subscribe(async status => {
           if (!active) return
@@ -1798,9 +1818,29 @@ function App() {
     event.preventDefault()
     const message = chatDraft.trim().slice(0, 180)
     if (!message) return
-    const payload = { name: profile.name || 'นักผจญภัย', message, sentAt: Date.now() }
-    setChatMessages(previous => [...previous.slice(-39), { ...payload, id: `${Date.now()}-self`, self: true }])
-    if (channelRef.current) channelRef.current.send({ type: 'broadcast', event: 'player-chat', payload })
+    const sentAt = Date.now()
+    const payload = { userId: onlineUserId.current, name: profile.name || 'นักผจญภัย', message, sentAt }
+    setChatMessages(previous => [...previous.slice(-39), { ...payload, id: `${sentAt}-self`, self: true }])
+
+    // Show the typed chat as a speech bubble above the local avatar.
+    setSpeech(message)
+    window.clearTimeout(window.__twaSpeechTimer)
+    window.__twaSpeechTimer = window.setTimeout(() => setSpeech(''), 5200)
+
+    if (channelRef.current) {
+      channelRef.current.send({ type: 'broadcast', event: 'player-chat', payload })
+      channelRef.current.send({
+        type: 'broadcast',
+        event: 'player-speech',
+        payload: {
+          userId: onlineUserId.current,
+          name: profile.name || 'นักผจญภัย',
+          text: message,
+          speechAt: sentAt,
+          voiceGender: profile.voiceGender || 'female'
+        }
+      })
+    }
     setChatDraft('')
   }
 

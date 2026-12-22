@@ -260,3 +260,23 @@ select{font:inherit;border:1px solid #e2e5dc;border-radius:10px;padding:8px;back
 .overlay .gesture-grid button:hover{background:#e4f0df!important;border-color:#6eaa83!important}
 .overlay .phrase-grid button:focus-visible,
 .overlay .gesture-grid button:focus-visible{outline:3px solid #d3a84c;outline-offset:2px}
+
+
+/* High-contrast dialogue panel: readable text on a dark surface. */
+.dialogue {
+  background: #17324a !important;
+  color: #ffffff !important;
+  border: 1px solid #d6b66f;
+  border-radius: 12px;
+  padding: 12px 14px;
+  line-height: 1.55;
+  box-shadow: 0 5px 16px rgba(8, 24, 40, 0.22);
+}
+.dialogue b { color: #ffe29a !important; }
+.dialogue button {
+  color: #ffffff !important;
+  background: #315875 !important;
+  border: 1px solid #9abbd0 !important;
+  border-radius: 8px;
+  padding: 5px 9px;
+}
