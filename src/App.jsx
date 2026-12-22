@@ -1007,7 +1007,7 @@ function RemoteAvatar({ player }) {
     {speech && <Billboard position={[0,3.62,0]}>
       <mesh position={[0,0,-0.012]}><planeGeometry args={[Math.min(5.2, Math.max(2.6, speech.length * 0.075)) + 0.10, Math.min(1.65, Math.max(0.82, Math.ceil(speech.length / 42) * 0.30 + 0.12)) + 0.10]}/><meshBasicMaterial color="#f4d58a" transparent opacity={0.98}/></mesh>
       <mesh><planeGeometry args={[Math.min(5.2, Math.max(2.6, speech.length * 0.075)), Math.min(1.65, Math.max(0.82, Math.ceil(speech.length / 42) * 0.30 + 0.12))]}/><meshBasicMaterial color="#17324a" transparent opacity={0.98}/></mesh>
-      <Text fontSize={0.20} maxWidth={4.85} lineHeight={1.12} color="#ffffff" outlineWidth={0.008} outlineColor="#102536" anchorX="center" anchorY="middle">{speech}</Text>
+      <Text position={[0,0,0.045]} fontSize={0.20} maxWidth={4.85} lineHeight={1.12} color="#ffffff" outlineWidth={0.012} outlineColor="#102536" anchorX="center" anchorY="middle">{speech}</Text>
     </Billboard>}
     <Billboard position={[0,2.28,0]}><Text fontSize={0.18} maxWidth={2.8} color="#fff8d9" outlineWidth={0.035} outlineColor="#17324a" anchorX="center" anchorY="middle">{remoteProfile.name}</Text></Billboard>
   </group>
@@ -1379,7 +1379,7 @@ function World({ profile, action, onAction, moveInput, remotePlayers = {}, chatO
       {speech && <Billboard position={[0,3.62,0]}>
       <mesh position={[0,0,-0.012]}><planeGeometry args={[Math.min(5.2, Math.max(2.6, speech.length * 0.075)) + 0.10, Math.min(1.65, Math.max(0.82, Math.ceil(speech.length / 42) * 0.30 + 0.12)) + 0.10]}/><meshBasicMaterial color="#f4d58a" transparent opacity={0.98}/></mesh>
       <mesh><planeGeometry args={[Math.min(5.2, Math.max(2.6, speech.length * 0.075)), Math.min(1.65, Math.max(0.82, Math.ceil(speech.length / 42) * 0.30 + 0.12))]}/><meshBasicMaterial color="#17324a" transparent opacity={0.98}/></mesh>
-      <Text fontSize={0.20} maxWidth={4.85} lineHeight={1.12} color="#ffffff" outlineWidth={0.008} outlineColor="#102536" anchorX="center" anchorY="middle">{speech}</Text>
+      <Text position={[0,0,0.045]} fontSize={0.20} maxWidth={4.85} lineHeight={1.12} color="#ffffff" outlineWidth={0.012} outlineColor="#102536" anchorX="center" anchorY="middle">{speech}</Text>
     </Billboard>}
     </group>
     {Object.entries(remotePlayers).map(([id, remote]) => (
