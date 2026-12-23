@@ -294,3 +294,24 @@ select{font:inherit;border:1px solid #e2e5dc;border-radius:10px;padding:8px;back
   }
   .mobile-interact:active{transform:scale(.97)}
 }
+
+@media (max-width:700px), (pointer:coarse) {
+  .quick-actions {
+    right: 10px;
+    bottom: 14px;
+    gap: 6px;
+  }
+
+  .mobile-interact {
+    right: 10px;
+    bottom: 145px;
+    min-height: 42px;
+    padding: 10px 16px;
+    white-space: nowrap;
+  }
+
+  .location-hud {
+    right: 10px;
+    bottom: 202px;
+  }
+}
