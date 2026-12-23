@@ -280,3 +280,17 @@ select{font:inherit;border:1px solid #e2e5dc;border-radius:10px;padding:8px;back
   border-radius: 8px;
   padding: 5px 9px;
 }
+
+
+/* Mobile NPC interaction control */
+.mobile-interact{display:none}
+@media(max-width:700px), (pointer:coarse){
+  .mobile-interact{
+    display:block;position:absolute;z-index:6;right:14px;bottom:86px;
+    border:1px solid #fff8;border-radius:999px;padding:12px 18px;
+    background:linear-gradient(135deg,#f4d78e,#e8b96b);color:#47351f;
+    font-weight:800;font-size:14px;box-shadow:0 4px 16px #071a2c55;
+    touch-action:manipulation;
+  }
+  .mobile-interact:active{transform:scale(.97)}
+}

@@ -171,6 +171,16 @@ function load() {
 let activeAudio = null
 let audioPlaybackId = 0
 let masterVolume = 0.38
+let sharedAudioContext = null
+
+function unlockAudio() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext
+    if (!Ctx) return
+    if (!sharedAudioContext || sharedAudioContext.state === 'closed') sharedAudioContext = new Ctx()
+    if (sharedAudioContext.state === 'suspended') sharedAudioContext.resume().catch(() => {})
+  } catch {}
+}
 
 function cleanAudioPhrase(value) {
   return String(value ?? '').normalize('NFC').replace(/\s+/g, ' ').trim()
@@ -207,6 +217,10 @@ async function speak(text, rate = 0.88, gender = 'female') {
   const phrase = chooseThaiVariant(text, gender)
   if (!phrase) return
   const id = ++audioPlaybackId
+  if (window.matchMedia?.('(pointer: coarse)').matches) {
+    speakFallback(phrase, rate)
+    return
+  }
 
   try {
     if (activeAudio) {
@@ -267,9 +281,9 @@ function stopSpeech() {
 
 function sfx(kind = 'tap') {
   try {
-    const Ctx = window.AudioContext || window.webkitAudioContext
-    if (!Ctx) return
-    const ctx = new Ctx()
+    unlockAudio()
+    const ctx = sharedAudioContext
+    if (!ctx || ctx.state !== 'running') return
     const osc = ctx.createOscillator()
     const gain = ctx.createGain()
     osc.connect(gain)
@@ -281,7 +295,6 @@ function sfx(kind = 'tap') {
     gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.16)
     osc.start()
     osc.stop(ctx.currentTime + 0.18)
-    osc.onended = () => ctx.close()
   } catch {}
 }
 
@@ -572,7 +585,7 @@ function Character({ profile, action = 'idle', moving = false, scale = 1 }) {
 }
 
 /* อาคาร: โครงสร้างแยกชั้นชัดเจน หลังคาวางบนผนังพอดี */
-function Building({ p }) {
+function Building({ p, onAction }) {
   const [x, z] = p.pos
   const roofColors = ['#7865c9', '#547fc4', '#d58a67', '#b96e83', '#55a99e', '#598fc2', '#c39b59', '#8d67c9', '#65a18b']
   const index = places.findIndex(item => item.id === p.id)
@@ -645,7 +658,12 @@ function Building({ p }) {
       {/* ของตกแต่งเฉพาะสถานที่ */}
       <PlaceDecor type={p.id} />
       {/* NPC ประจำสถานที่ */}
-      <group position={[2.05, 0, 4.35]}>
+      <group
+        position={[2.05, 0, 4.35]}
+        onClick={event => { event.stopPropagation(); onAction?.('interactPlace', p.id) }}
+        onPointerOver={() => { if (typeof document !== 'undefined') document.body.style.cursor = 'pointer' }}
+        onPointerOut={() => { if (typeof document !== 'undefined') document.body.style.cursor = '' }}
+      >
         <Character profile={{ ...defaultProfile, name: p.npc, gender: 'girl', outfit: ['blue','mint','pink','purple','yellow','red','white'][index % 7], hairstyle: 'short' }} scale={0.72} />
         <Text position={[0, 2.78, 0]} fontSize={0.25} color="#fff7d8" outlineWidth={0.04} outlineColor="#242044" anchorX="center">{p.npc}</Text>
         <Text position={[0, 2.18, 0]} fontSize={0.13} color="#bdeeff" outlineWidth={0.025} outlineColor="#242044" anchorX="center">กด E เพื่อพูดคุย</Text>
@@ -1150,6 +1168,11 @@ function World({ profile, action, onAction, moveInput, remotePlayers = {}, chatO
     { x: 11, z: 23, category: 'daily', rotation: [0, Math.PI, 0] }
   ]
   const placeBoardPositions = places.map(p => {
+    // Keep the fortune-teller board away from the market sign near the town center.
+    if (p.id === 'fortune') {
+      const x = 0, z = 8.2
+      return { x, z, rotation: [0, Math.PI, 0] }
+    }
     // Move the Thai tutor sign to the side of its building, clear of the central Christmas tree.
     if (p.id === 'tutor') {
       const x = 6.8, z = -13.4
@@ -1333,7 +1356,7 @@ function World({ profile, action, onAction, moveInput, remotePlayers = {}, chatO
       <meshStandardMaterial color="#a9c6dc" roughness={0.92} />
     </mesh>
     <AmbientTownLife />
-    {places.map(p => <Building key={p.id} p={p} />)}
+    {places.map(p => <Building key={p.id} p={p} onAction={onAction} />)}
     {places.map((p,i) => <VocabularyBoard
       key={`vocab-place-${p.id}`}
       position={[placeBoardPositions[i].x,0,placeBoardPositions[i].z]}
@@ -1614,7 +1637,8 @@ function App() {
         .eq('user_id', userId)
         .maybeSingle()
       if (cloudError) console.warn('Cloud save load:', cloudError.message)
-      if (active && cloudSave?.profile) {
+      const localProfile = load()?.profile
+      if (active && cloudSave?.profile && !localProfile?.name) {
         const restored = { ...defaultProfile, ...cloudSave.profile, completed: cloudSave.completed || cloudSave.profile.completed || [] }
         setProfile(restored)
         localStorage.setItem(SAVE_KEY, JSON.stringify({ account: { id: userId, name: restored.name, role: restored.role, guest: true }, profile: restored }))
@@ -1741,7 +1765,18 @@ function App() {
     channelRef.current.track(presence)
     channelRef.current.send({ type: 'broadcast', event: 'player-update', payload: presence })
   }, [profile, onlineStatus])
-  useEffect(() => { masterVolume = soundVolume }, [soundVolume])
+  useEffect(() => {
+    masterVolume = soundVolume
+  }, [soundVolume])
+  useEffect(() => {
+    const unlock = () => unlockAudio()
+    window.addEventListener('pointerdown', unlock, { passive: true })
+    window.addEventListener('touchstart', unlock, { passive: true })
+    return () => {
+      window.removeEventListener('pointerdown', unlock)
+      window.removeEventListener('touchstart', unlock)
+    }
+  }, [])
   useEffect(() => { winterMusicVolume = musicVolume }, [musicVolume])
   useEffect(() => () => stopWinterMusic(), [])
   const toggleMusic = async () => { if (musicOn) { stopWinterMusic(); setMusicOn(false) } else { const ok=await startWinterMusic(musicVolume); setMusicOn(Boolean(ok)); if(!ok)notify('เบราว์เซอร์นี้ไม่รองรับเพลงพื้นหลัง') } }
@@ -1792,10 +1827,14 @@ function App() {
   }, [])
 
   const onAction = useCallback((type, data) => {
+    if (type === 'interactPlace') {
+      const selected = places.find(p => p.id === data)
+      if (selected) { setPlace(selected); sfx('door') }
+    }
     if (type === 'interact') {
       const nearest = places.map(p => ({ ...p, d: Math.hypot(position.x - p.pos[0], position.z - p.pos[1]) })).sort((a, b) => a.d - b.d)[0]
       if (nearest && nearest.d < 10) { setPlace(nearest); sfx('door') }
-      else notify('เลือกสถานที่จากแผนที่เพื่อคุยกับ NPC')
+      else notify('เดินเข้าใกล้ NPC หรือแตะตัว NPC เพื่อพูดคุย')
     }
     if (type === 'phrases') setModal('phrases')
     if (type === 'gestures') setModal('gestures')
@@ -1870,6 +1909,7 @@ function App() {
       <World profile={profile} action={gesture} onAction={onAction} moveInput={moveInput} remotePlayers={onlinePlayers} chatOpen={chatOpen} speech={speech} />
     </Canvas>
     {!chatOpen && <TouchJoystick inputRef={moveInput} />}
+    {!chatOpen && <button className="mobile-interact" onPointerDown={unlockAudio} onClick={() => onAction('interact')}>คุยกับ NPC</button>}
     <div className="touch-camera-hint">ลากนิ้วบนพื้นที่ว่างเพื่อหมุนกล้อง · ใช้ 2 นิ้วเพื่อซูม</div>
 
     <header className="topbar">
