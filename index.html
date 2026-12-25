@@ -6,9 +6,48 @@
     <meta name="theme-color" content="#111638" />
     <meta name="description" content="Thai World Adventures - Explore, learn, review and practice Thai with NPCs." />
     <title>Thai World Adventures</title>
-  </head>
+  
+<!-- mobile-input-guard:v1 -->
+<style id="mobile-input-guard">
+@media (any-pointer: coarse) {
+  html, body { overscroll-behavior: none; touch-action: manipulation; }
+  body, body * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; -webkit-tap-highlight-color: transparent; }
+  button, [role="button"], a { touch-action: manipulation; }
+  .game-shell canvas, .touch-joystick, .touch-joystick *, .mobile-interact { touch-action: none !important; -webkit-user-drag: none; }
+  img { -webkit-user-drag: none; }
+  input, textarea, [contenteditable]:not([contenteditable="false"]), [contenteditable]:not([contenteditable="false"]) * { -webkit-user-select: text !important; user-select: text !important; -webkit-touch-callout: default !important; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]), textarea, select, [contenteditable]:not([contenteditable="false"]) { font-size: max(16px, 1em) !important; }
+}
+</style>
+</head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
-  </body>
+  
+<script id="mobile-input-events">
+(() => {
+  const coarse = matchMedia('(any-pointer: coarse)');
+  const editable = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+  const protectedSurface = ".game-shell canvas, .touch-joystick, .touch-joystick *, .mobile-interact, button, [role='button']";
+  const closest = (target, selector) => target instanceof Element ? target.closest(selector) : null;
+  const protectedTouches = new Set();
+  function blockNativeMenu(event) { if (coarse.matches && !closest(event.target, editable)) event.preventDefault(); }
+  for (const type of ['contextmenu', 'selectstart', 'dragstart']) document.addEventListener(type, blockNativeMenu, {capture:true, passive:false});
+  document.addEventListener('touchstart', event => {
+    for (const touch of event.changedTouches) if (!closest(touch.target, editable) && closest(touch.target, protectedSurface)) protectedTouches.add(touch.identifier);
+  }, {capture:true, passive:false});
+  document.addEventListener('touchmove', event => {
+    if (event.touches.length > 1 && protectedTouches.size && event.cancelable) event.preventDefault();
+  }, {capture:true, passive:false});
+  for (const type of ['touchend','touchcancel']) document.addEventListener(type, event => {
+    for (const touch of event.changedTouches) protectedTouches.delete(touch.identifier);
+  }, {capture:true, passive:true});
+  for (const type of ['gesturestart','gesturechange','gestureend']) document.addEventListener(type, event => {
+    if (coarse.matches && !closest(event.target,editable) && (protectedTouches.size || closest(event.target,protectedSurface)) && event.cancelable) event.preventDefault();
+  }, {capture:true, passive:false});
+  window.addEventListener('blur', () => protectedTouches.clear());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) protectedTouches.clear(); });
+})();
+</script>
+</body>
 </html>
