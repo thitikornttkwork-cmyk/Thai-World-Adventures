@@ -131,12 +131,12 @@ function drawActor(o){
  if(o.message){let p=[o.sx,o.sy-o.h-45];if(p[1]>30&&p[0]>0&&p[0]<W){ctx.font="13px system-ui";const txt=o.message.slice(0,30);const w=Math.min(230,ctx.measureText(txt).width+19);roundRect(p[0]-w/2,p[1]-15,w,22,9);ctx.fillStyle="#fff6ed";ctx.fill();ctx.fillStyle="#403d3d";ctx.textAlign="center";ctx.fillText(txt,p[0],p[1]+1,w-10)}}
 }
 // Autonomous residents choose collision-free destinations, pause, and turn toward their next waypoint.
-const walkers=Array.from({length:18},(_,i)=>({x:(i%2?1:-1)*(2.9+rnd(i*17)*.65),z:-8+i*4,avatar:1+i%4,outfit:(i*3)%6,seed:i+5,speed:.65+rnd(i+217)*.52,face:i%2?0:Math.PI,moving:false,stride:0,wait:rnd(i+16)*2,kind:"resident"}));
+const walkers=Array.from({length:18},(_,i)=>({x:(i%2?1:-1)*(2.9+rnd(i*17)*.65),z:-8+i*4,avatar:2+i%3,outfit:(i*3)%6,seed:i+5,speed:.65+rnd(i+217)*.52,face:i%2?0:Math.PI,moving:false,stride:0,wait:rnd(i+16)*2,kind:"resident"}));
 const petDefs=[
  [0,-2,3,.44],[1,2,14,.56],[0,3,28,.43],[1,-2,44,.55],[2,2,39,.38],[2,-2,46,.40],[3,8.5,41,.38],[3,9.2,47,.37],[4,-2,8,.24],[4,2,37,.24],[4,4,49,.24],[0,-2,55,.43]
 ];
 const pets=petDefs.map(([type,x,z,h],i)=>({type,x,z,h,homeX:x,homeZ:z,seed:80+i,speed:type===4?1.15:.38+rnd(79+i)*.52,face:rnd(i)*6.28,moving:false,stride:0,wait:rnd(i+91)*2,kind:"animal"}));
-for(const [i,n] of NPC.entries()){n.homeX=n.x;n.homeZ=n.z;n.avatar=1+i%4;n.seed=170+i;n.speed=.60+rnd(i*21)*.23;n.face=0;n.moving=false;n.stride=0;n.wait=1+rnd(i+413)*2;n.kind="quest"}
+for(const [i,n] of NPC.entries()){n.homeX=n.x;n.homeZ=n.z;n.avatar=2+i%3;n.seed=170+i;n.speed=.60+rnd(i*21)*.23;n.face=0;n.moving=false;n.stride=0;n.wait=1+rnd(i+413)*2;n.kind="quest"}
 const residents=[...walkers,...NPC];
 function routeClear(x,z,tx,tz){for(let i=1;i<=8;i++){let k=i/8;if(!canWalk(x+(tx-x)*k,z+(tz-z)*k))return false}return true}
 function walkableTarget(a){
