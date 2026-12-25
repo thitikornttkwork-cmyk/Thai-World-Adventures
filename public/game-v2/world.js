@@ -96,8 +96,8 @@ function pushSprite(list,C,o){
 function facing(face){const a=Math.atan2(Math.sin(face-G.yaw),Math.cos(face-G.yaw));return Math.abs(a)<.8?1:Math.abs(a)>2.35?0:a>0?3:2}
 const ready=img=>img?.complete&&img.naturalWidth;
 function avatarImage(avatar,face,moving,running,emote,stride=0,hero=false,height=0){
- let dir=facing(face),idx=avatar>0?avatar+3:dir,step=Math.floor(stride)%2;
- if(hero){let f=height>.12?7:emote==="sit"?6:emote==="wave"||emote==="bow"?4:emote==="dance"||emote==="cheer"||emote==="heart"||emote==="cast"?5:dir===1?1:dir===0?0:moving?2+step:2;let img=heroMotion[avatar%2]?.[f];if(ready(img))return {img,mirror:dir===2&&f>=2&&f<=3};}
+ let dir=emote==="spin"?[0,3,1,2][Math.floor(phase*6)%4]:facing(face),idx=avatar>0?avatar+3:dir,step=Math.floor(stride)%2;
+ if(hero){let f=height>.05?7:emote==="sit"?6:emote==="wave"?4:emote==="bow"?0:emote==="dance"||emote==="cheer"||emote==="heart"||emote==="cast"||emote==="stretch"?5:dir===1?1:dir===0?0:moving?2+Math.floor(phase*(running?12:7))%2:2;let img=heroMotion[avatar%2]?.[f];if(ready(img))return {img,mirror:dir===2&&f>=2&&f<=3};}
  if(avatar===0){
   let anim=-1;
   if(emote==="wave")anim=6;else if(emote==="bow")anim=7;
@@ -113,17 +113,67 @@ function actor(list,flat,C,o){
  let emote=o.emote||"",moving=!!o.moving,running=!!o.running,base=o.height||0;
  const art=avatarImage(o.avatar||0,o.face||0,moving,running,emote,o.stride??phase*(running?11:6)+(o.seed||0),!!(o.self||o.online),o.jumpHeight??o.height??0);
  // Real alternating strides have their feet anchored to the ground. Only jump/emotes move vertically.
- let lift=(emote==="cheer"||emote==="dance")?Math.abs(Math.sin(phase*7))*.12:0;
+ let lift=0;
  const shadow=project([o.x,.025,o.z],C);
  if(shadow&&shadow[2]<46)flat.push({shadow:true,z:shadow[2],sx:shadow[0],sy:shadow[1],w:Math.max(3,C.f*.38/shadow[2]),opacity:Math.max(.12,.28-base*.10)});
- pushSprite(list,C,{...o,...art,h:1.62,kind:"person",height:base+lift,lean:emote==="bow"?.15:emote==="dance"?Math.sin(phase*6)*.12:0,emote});
+ pushSprite(list,C,{...o,...art,h:1.62,kind:"person",height:base+lift,lean:0,emote,motionHero:!!(o.self||o.online),motionDir:emote==="spin"?[0,3,1,2][Math.floor(phase*6)%4]:facing(o.face||0),motionMoving:moving,motionRunning:running,air:(o.jumpHeight??0)>.05});
 }
+// Original artwork is rendered as an articulated 2D cutout; the gait drives
+// each foot independently, rather than sliding an unanimated billboard.
+function paintHeroMotion(c,img,w,h,opts={}){
+ const {moving=false,running=false,dir="down",emote="",clock=0,air=false}=opts;
+ const side=dir==="left"||dir==="right";
+ const stretch=emote==="stretch",dance=emote==="dance",cheer=emote==="cheer",bow=emote==="bow",wave=emote==="wave",cast=emote==="cast",sit=emote==="sit";
+ const walk=moving&&!air&&!sit&&!bow&&!wave&&!cast&&!dance&&!cheer;
+ const gait=walk||dance||cheer;
+ const t=clock*(running?3.25:1.85)*Math.PI*2,sw=Math.sin(t),co=Math.cos(t);
+ const beat=clock*2*Math.PI,breathe=1+Math.sin(beat*.52)*.012;
+ let bob=walk?-(running?.047:.025)*Math.abs(co):dance?-.035*Math.abs(Math.sin(beat*2)):cheer?-.045*Math.abs(Math.sin(beat*2.2)):0;
+ let tilt=bow?Math.sin(beat*.65)*.12+.12:walk?(side?(running?.13:.035):sw*(running?.039:.022)):dance?Math.sin(beat*2)*.12:cast?Math.sin(beat*3)*.07:0;
+ c.save(); c.translate(0,h*bob);c.rotate(tilt);c.scale(stretch?1-.035*Math.sin(beat*.65):1,stretch?1.05+.045*Math.sin(beat*.65):breathe);
+ const iw=img.naturalWidth,ih=img.naturalHeight;
+ // Draw the torso over the independently articulated lower legs so the hip stays continuous.
+ function piece(x0,y0,x1,y1,px,py,angle=0,dx=0,dy=0,stretch=1){
+   c.save();let X=(px-.5)*w,Y=(py-1)*h;
+   c.translate(X+dx*w,Y+dy*h);c.rotate(angle);c.scale(1,stretch);c.translate(-X,-Y);
+   c.drawImage(img,x0*iw,y0*ih,(x1-x0)*iw,(y1-y0)*ih,(x0-.5)*w,(y0-1)*h,(x1-x0)*w,(y1-y0)*h);c.restore();
+ }
+ if(gait){
+   let q=side?.66:.69;
+   let pulse=dance||cheer?Math.sin(beat*2):sw;
+   let power=running?1.48:1, l=Math.max(0,pulse),r=Math.max(0,-pulse);
+   const legs=[{a:0,b:.505,p:.43,rot:side?(-.16+pulse*.43)*power:pulse*.075*power,dy:-l*.027*power,stretch:1-l*.24*power},{a:.495,b:1,p:.57,rot:side?(.16-pulse*.43)*power:-pulse*.075*power,dy:-r*.027*power,stretch:1-r*.24*power}];
+   if(pulse<0)legs.reverse();
+   for(let leg of legs)piece(leg.a,q-.025,leg.b,1,leg.p,q,leg.rot,side?pulse*.012:0,leg.dy,leg.stretch);
+   // Subtle shoulder counter-rotation. The upper body remains attached at the hips.
+   if(side){
+    piece(0,0,1,q+.035,.5,q,-pulse*.045,0,0,1);
+   }else{
+    // Outer arm slices pivot independently around the shoulders.
+    const swing=pulse*(running?.19:.12);
+    piece(0,.29,.36,q+.035,.33,.33,swing,0,-Math.max(0,-pulse)*.012);
+    piece(.64,.29,1,q+.035,.67,.33,-swing,0,-Math.max(0,pulse)*.012);
+    piece(.31,.27,.69,q+.035,.5,q,pulse*.025);
+    piece(0,0,1,.315,.5,.32,pulse*.012);
+   }
+ } else if(wave||cast||bow||dance||cheer||air){
+   // Pose sprites retain the artist's silhouette. Individual shoulder/head motion
+   // keeps the gesture alive throughout its duration.
+   const motion=wave?Math.sin(beat*3)*.07:cast?Math.sin(beat*4)*.055:air?Math.sin(beat*1.5)*.035:0;
+   piece(0,.68,1,1,.5,.68);
+   piece(0,0,1,.715,.5,.68,motion,0,0);
+ } else {
+   c.drawImage(img,-w/2,-h,w,h);
+ }
+ c.restore();
+}
+
 function drawActor(o){
  ctx.save();ctx.translate(o.sx,o.sy);if(o.lean)ctx.rotate(o.lean);if(o.mirror)ctx.scale(-1,1);
  if(o.kind==="person"){
   const w=o.w,h=o.h;
-  ctx.drawImage(o.img,-w/2,-h,w,h);
-  if(o.outfit>0){ctx.save();ctx.beginPath();ctx.rect(-w*.48,-h*.68,w*.96,h*.35);ctx.clip();ctx.filter="hue-rotate("+[0,45,100,175,235,310][o.outfit]+"deg) saturate(1.16)";ctx.drawImage(o.img,-w/2,-h,w,h);ctx.restore()}
+  let paint=()=>{if(o.motionHero)paintHeroMotion(ctx,o.img,w,h,{moving:o.motionMoving,running:o.motionRunning,dir:["down","up","left","right"][o.motionDir],emote:o.emote,air:o.air,clock:phase});else ctx.drawImage(o.img,-w/2,-h,w,h)};paint();
+  if(o.outfit>0){ctx.save();ctx.beginPath();ctx.rect(-w*.48,-h*.68,w*.96,h*.35);ctx.clip();ctx.filter="hue-rotate("+[0,45,100,175,235,310][o.outfit]+"deg) saturate(1.16)";paint();ctx.restore()}
   if(o.emote==="heart"){ctx.font=Math.max(13,h*.19)+"px system-ui";ctx.textAlign="center";ctx.fillText("♡",0,-h-11);ctx.fillStyle="#f05f8b";ctx.fillText("♥",0,-h-10)}
   else if(o.emote==="cheer"||o.emote==="dance"){ctx.fillStyle="#fff1b8";ctx.font=Math.max(12,h*.15)+"px system-ui";ctx.fillText("✦",-w*.70,-h*.8);ctx.fillText("✧",w*.50,-h*.55)}
   else if(o.emote==="wave"&&o.avatar>0){ctx.font=Math.max(12,h*.15)+"px system-ui";ctx.fillText("👋",w*.48,-h*.70)}
@@ -201,7 +251,7 @@ for(let i=0;i<24;i++){let x=((rnd(i+77)*W+phase*(9+rnd(i)*13))%W),y=((rnd(i+5)*H
 for(const l of landmarks){let p=project([l.x,l.y,l.z],C);if(p&&p[2]<19&&p[0]>15&&p[0]<W-15&&p[1]>65&&p[1]<H*.76)label(l.label,p)}}
 function canWalk(x,z){if(x<-17||x>17||z<-11||z>66)return false;return !solid.some(r=>Math.abs(x-r.x)<r.w/2+.22&&Math.abs(z-r.z)<r.d/2+.22)}
 let last=performance.now();
-function loop(t){let dt=Math.min(.12,(t-last)/1000);last=t;phase+=dt;let dx=0,dz=0;if(!G.paused){dx=(G.keys.d||G.keys.ArrowRight?1:0)-(G.keys.a||G.keys.ArrowLeft?1:0)+G.joy[0];dz=(G.keys.w||G.keys.ArrowUp?1:0)-(G.keys.s||G.keys.ArrowDown?1:0)+G.joy[1];let mag=Math.hypot(dx,dz);G.walking=mag>.05;if(mag>1){dx/=mag;dz/=mag}if(G.walking){if(G.emote==="sit")G.emoteUntil=0;let wx=dx*Math.cos(G.yaw)+dz*Math.sin(G.yaw),wz=-dx*Math.sin(G.yaw)+dz*Math.cos(G.yaw);G.face=Math.atan2(wx,wz);G.running=!!(G.keys.Shift||G.keys.shift||G.runToggle);const speed=(activeMount?9.8:G.running?7.2:4.2)*dt;if(canWalk(G.x+wx*speed,G.z))G.x+=wx*speed;if(canWalk(G.x,G.z+wz*speed))G.z+=wz*speed}}else {G.walking=false;G.running=false;}if(G.height>0||G.vy>0){G.vy-=10.8*dt;G.height=Math.max(0,G.height+G.vy*dt);if(!G.height)G.vy=0}themeTick(dt);moveTown(dt);if(typeof smoothRemote==="function")smoothRemote(dt);draw();if(typeof themeFollow==="function")themeFollow();if(typeof updateHUD==="function"&&frame++%8===0)updateHUD();requestAnimationFrame(loop)}
+function loop(t){let dt=Math.min(.12,(t-last)/1000);last=t;phase+=dt;let dx=0,dz=0;if(!G.paused){dx=(G.keys.d||G.keys.ArrowRight?1:0)-(G.keys.a||G.keys.ArrowLeft?1:0)+G.joy[0];dz=(G.keys.w||G.keys.ArrowUp?1:0)-(G.keys.s||G.keys.ArrowDown?1:0)+G.joy[1];let mag=Math.hypot(dx,dz);G.walking=mag>.05;if(mag>1){dx/=mag;dz/=mag}if(G.walking){if(G.emote==="sit")G.emoteUntil=0;let wx=dx*Math.cos(G.yaw)+dz*Math.sin(G.yaw),wz=-dx*Math.sin(G.yaw)+dz*Math.cos(G.yaw);G.face=Math.atan2(wx,wz);G.running=!!(G.keys.Shift||G.keys.shift||G.runToggle);const ox=G.x,oz=G.z,speed=(activeMount?9.8:G.running?7.2:4.2)*dt;if(canWalk(G.x+wx*speed,G.z))G.x+=wx*speed;if(canWalk(G.x,G.z+wz*speed))G.z+=wz*speed;G.walking=Math.hypot(G.x-ox,G.z-oz)>.0002;if(!G.walking)G.running=false}}else {G.walking=false;G.running=false;}if(G.height>0||G.vy>0){G.vy-=10.8*dt;G.height=Math.max(0,G.height+G.vy*dt);if(!G.height)G.vy=0}themeTick(dt);moveTown(dt);if(typeof smoothRemote==="function")smoothRemote(dt);draw();if(typeof themeFollow==="function")themeFollow();if(typeof updateHUD==="function"&&frame++%8===0)updateHUD();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
 function jump(){if(!G.paused&&G.height<=.001){G.vy=4.8;G.height=.015;if(typeof playFX==="function")playFX("jump")}}
