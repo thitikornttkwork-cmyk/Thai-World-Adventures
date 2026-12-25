@@ -22,7 +22,8 @@ const characterImages=[],natureImages=[],animImages=[];
 function loadSprite(file){let img=new Image();img.src="assets/"+file+".webp";return img}
 for(let i=0;i<8;i++){characterImages.push(loadSprite("person-"+i));animImages.push(loadSprite("anim-"+i))}
 for(let i=0;i<6;i++)natureImages.push(loadSprite("nature-"+i))
-const npcMotion=Array.from({length:4},(_,a)=>Array.from({length:6},(_,f)=>loadSprite("walk-"+a+"-"+f)));
+const themeRoot="https://thai-language-world.vercel.app/adventures/theme/",themePic=(n)=>{let i=new Image();i.src=themeRoot+n+".webp";return i},heroMotion=Array.from({length:2},(_,a)=>Array.from({length:8},(_,f)=>themePic("th-hero-"+a+"-"+f))),beastMotion=Array.from({length:4},(_,a)=>Array.from({length:2},(_,f)=>themePic("th-beast-"+a+"-"+f)));
+ const npcMotion=Array.from({length:4},(_,a)=>Array.from({length:6},(_,f)=>loadSprite("walk-"+a+"-"+f)));
 const animalMotion=Array.from({length:5},(_,a)=>Array.from({length:4},(_,f)=>loadSprite("pet-"+a+"-"+f)));
 const decorImages=Array.from({length:9},(_,i)=>loadSprite("decor-"+i));
 const addProp=(x,z,h,type)=>props.push({x,z,h,type});
@@ -94,24 +95,25 @@ function pushSprite(list,C,o){
 }
 function facing(face){const a=Math.atan2(Math.sin(face-G.yaw),Math.cos(face-G.yaw));return Math.abs(a)<.8?1:Math.abs(a)>2.35?0:a>0?3:2}
 const ready=img=>img?.complete&&img.naturalWidth;
-function avatarImage(avatar,face,moving,running,emote,stride=0){
+function avatarImage(avatar,face,moving,running,emote,stride=0,hero=false,height=0){
  let dir=facing(face),idx=avatar>0?avatar+3:dir,step=Math.floor(stride)%2;
+ if(hero){let f=height>.12?7:emote==="sit"?6:emote==="wave"||emote==="bow"?4:emote==="dance"||emote==="cheer"||emote==="heart"||emote==="cast"?5:dir===1?1:dir===0?0:moving?2+step:2;let img=heroMotion[avatar%2]?.[f];if(ready(img))return {img,mirror:dir===2&&f>=2&&f<=3};}
  if(avatar===0){
   let anim=-1;
   if(emote==="wave")anim=6;else if(emote==="bow")anim=7;
   else if(moving){if(dir===0)anim=step;else if(dir===1)anim=2+step;else anim=dir===2?4:5}
   if(ready(animImages[anim]))return {img:animImages[anim],mirror:false};
- }else if(moving){
-  let row=npcMotion[avatar-1],a=dir===0?step:dir===1?2+step:4+step;
+ }else {
+  let row=npcMotion[avatar-1],a=dir===0?(moving?step:0):dir===1?2+(moving?step:0):4+(moving?step:0);
   if(ready(row?.[a]))return {img:row[a],mirror:dir===2};
  }
  return {img:characterImages[idx]||characterImages[0],mirror:false};
 }
 function actor(list,flat,C,o){
  let emote=o.emote||"",moving=!!o.moving,running=!!o.running,base=o.height||0;
- const art=avatarImage(o.avatar||0,o.face||0,moving,running,emote,o.stride??phase*(running?11:6)+(o.seed||0));
+ const art=avatarImage(o.avatar||0,o.face||0,moving,running,emote,o.stride??phase*(running?11:6)+(o.seed||0),!!(o.self||o.online),o.jumpHeight??o.height??0);
  // Real alternating strides have their feet anchored to the ground. Only jump/emotes move vertically.
- let lift=(emote==="cheer"||emote==="dance")?Math.abs(Math.sin(phase*7))*.20:0;
+ let lift=(emote==="cheer"||emote==="dance")?Math.abs(Math.sin(phase*7))*.12:0;
  const shadow=project([o.x,.025,o.z],C);
  if(shadow&&shadow[2]<46)flat.push({shadow:true,z:shadow[2],sx:shadow[0],sy:shadow[1],w:Math.max(3,C.f*.38/shadow[2]),opacity:Math.max(.12,.28-base*.10)});
  pushSprite(list,C,{...o,...art,h:1.62,kind:"person",height:base+lift,lean:emote==="bow"?.15:emote==="dance"?Math.sin(phase*6)*.12:0,emote});
@@ -127,7 +129,7 @@ function drawActor(o){
   else if(o.emote==="wave"&&o.avatar>0){ctx.font=Math.max(12,h*.15)+"px system-ui";ctx.fillText("👋",w*.48,-h*.70)}
  }else{ctx.drawImage(o.img,-o.w/2,-o.h,o.w,o.h)}
  ctx.restore();
- if(o.kind==="person"&&o.name){const p=[o.sx,o.sy-o.h-12];if(p[1]>40&&p[0]>5&&p[0]<W-5)label(o.name,p,!!o.active,!!o.online)}
+ if((o.kind==="monster"||o.kind==="mount")&&o.name){label(o.name+(o.kind==="monster"?" · "+o.hp+" HP":""),[o.sx,o.sy-o.h-10]);}if(o.kind==="person"&&o.name){const p=[o.sx,o.sy-o.h-12];if(p[1]>40&&p[0]>5&&p[0]<W-5)label(o.name,p,!!o.active,!!o.online)}
  if(o.message){let p=[o.sx,o.sy-o.h-45];if(p[1]>30&&p[0]>0&&p[0]<W){ctx.font="13px system-ui";const txt=o.message.slice(0,30);const w=Math.min(230,ctx.measureText(txt).width+19);roundRect(p[0]-w/2,p[1]-15,w,22,9);ctx.fillStyle="#fff6ed";ctx.fill();ctx.fillStyle="#403d3d";ctx.textAlign="center";ctx.fillText(txt,p[0],p[1]+1,w-10)}}
 }
 // Autonomous residents choose collision-free destinations, pause, and turn toward their next waypoint.
@@ -149,9 +151,10 @@ function walkableTarget(a){
  }
  return null
 }
-function advanceWander(a,dt){
+function turnToward(a,target,dt){let delta=Math.atan2(Math.sin(target-a.face),Math.cos(target-a.face));a.face+=delta*Math.min(1,dt*7)}
+ function advanceWander(a,dt){
  if(a.kind==="quest"&&(Math.hypot(G.x-a.x,G.z-a.z)<3.0||G.paused&&typeof selected!=="undefined"&&selected===a)){
-  a.moving=false;a.face=Math.atan2(G.x-a.x,G.z-a.z);a.target=null;a.wait=.8;return;
+  a.moving=false;turnToward(a,Math.atan2(G.x-a.x,G.z-a.z),dt);a.target=null;a.wait=.8;return;
  }
  if(a.wait>0){a.wait-=dt;a.moving=false;return}
  if(!a.target){a.target=walkableTarget(a);if(!a.target){a.wait=.7+Math.random()*1.5;return}}
@@ -164,7 +167,7 @@ function advanceWander(a,dt){
   if(near||Math.hypot(nx-G.x,nz-G.z)<.34){a.target=null;a.wait=.3+Math.random()*.7;a.moving=false;return}
  }
  if(!canWalk(nx,nz)){a.target=null;a.wait=.45;a.moving=false;return}
- a.face=Math.atan2(dx,dz);a.x=nx;a.z=nz;a.moving=true;a.stride+=step*(a.kind==="animal"?5.3:5.7);
+ turnToward(a,Math.atan2(dx,dz),dt);a.x=nx;a.z=nz;a.moving=true;a.stride+=step*(a.kind==="animal"?5.3:5.7);
 }
 function moveTown(dt){for(const w of residents)advanceWander(w,dt);for(const p of pets)advanceWander(p,dt)}
 function drawPet(list,flat,C,p){let dir=facing(p.face),row=animalMotion[p.type],step=Math.floor(p.stride)%2,idx=p.moving?1+step:(dir===1?3:0);let img=row?.[idx];if(!ready(img))img=natureImages[p.type===1?4:p.type===4?5:3];let mirror=p.moving&&dir===2;let y=p.type===2&&p.moving?Math.abs(Math.sin(p.stride*Math.PI*.5))*.13:p.type===4&&p.moving?.13:0;
@@ -172,7 +175,13 @@ function drawPet(list,flat,C,p){let dir=facing(p.face),row=animalMotion[p.type],
 }
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
 function label(s,p,active=false,online=false){ctx.save();ctx.font=(active?"bold ":"")+"13px system-ui";ctx.textAlign="center";const w=Math.min(W-10,ctx.measureText(s).width+20);roundRect(p[0]-w/2,p[1]-21,w,25,8);ctx.fillStyle=online?"#395f9cdd":active?"#f2d0d4":"#254940dd";ctx.fill();ctx.fillStyle=active?"#314e42":"#fff9e9";ctx.fillText(s,p[0],p[1]-4);ctx.restore()}
-function draw(){const C=camera();G.camera=C;const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#91c6cf");sky.addColorStop(.65,"#f0e6d5");sky.addColorStop(1,"#92b494");ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);let horizon=C.oy-C.f*C.sp/C.cp;ctx.fillStyle="#93b594";ctx.fillRect(0,Math.max(0,horizon),W,H-Math.max(0,horizon));
+const themeMounts=[{x:-1.7,z:2.5,type:0,h:2.05,name:"ช้างไทย"},{x:1.8,z:5.5,type:1,h:1.65,name:"ม้าไทย"}],themeMonsters=[{x:0,z:17,type:3,name:"พญานาคฝึกวิชา",hp:100},{x:1.5,z:40,type:2,name:"กระบือผู้พิทักษ์",hp:100}];
+ let battleWins=Number(localStorage.getItem("lw-battle-th")||0),activeMount=null,health=100;
+ function themeRide(){if(G.paused)return;if(activeMount){activeMount.x=G.x;activeMount.z=G.z;activeMount=null;notify("ลงจากพาหนะ");return}let m=themeMounts.find(m=>Math.hypot(G.x-m.x,G.z-m.z)<3.3);if(m){activeMount=m;notify(m.name)}else notify("เข้าใกล้พาหนะก่อน")}
+ function themeHit(i){let m=themeMonsters.filter(m=>m.hp>0&&Math.hypot(G.x-m.x,G.z-m.z)<4.3).sort((a,b)=>Math.hypot(G.x-a.x,G.z-a.z)-Math.hypot(G.x-b.x,G.z-b.z))[0];if(!m)return false;m.hp=Math.max(0,m.hp-[25,20,35,15][i]);m.anger=performance.now()+4000;if(!m.hp){m.respawn=performance.now()+15000;battleWins++;localStorage.setItem("lw-battle-th",battleWins);notify("✦ "+m.name+" · ชนะแล้ว "+battleWins+" ครั้ง")}else notify(m.name+" · "+m.hp+" HP");return true}
+ function themeTick(dt){let now=performance.now();for(let m of themeMonsters){if(!m.hp&&now>m.respawn)m.hp=100;if(m.hp&&m.anger>now&&!G.paused&&Math.hypot(G.x-m.x,G.z-m.z)<1.8&&now>(m.attack||0)){health=Math.max(0,health-9);m.attack=now+1700;if(health===0){G.x=0;G.z=-1.6;health=100;activeMount=null;notify("กลับมาพักที่สถานี")}}}if(!themeMonsters.some(m=>m.anger>now))health=Math.min(100,health+dt*3)}
+ function drawTheme(list,flat,C){for(let m of themeMounts){let mounted=activeMount===m,x=mounted?G.x:m.x,z=mounted?G.z:m.z,img=beastMotion[m.type][mounted&&G.walking?Math.floor(phase*9)%2:0];pushSprite(list,C,{x,z,h:m.h,img,kind:"mount",mirror:mounted&&facing(G.face)===2,name:m.name})}for(let m of themeMonsters)if(m.hp>0){let img=beastMotion[m.type][Math.floor(phase*3)%2];pushSprite(list,C,{...m,img,kind:"monster",h:1.65,height:.10+Math.sin(phase*3)*.08})}}
+ function draw(){const C=camera();G.camera=C;const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#91c6cf");sky.addColorStop(.65,"#f0e6d5");sky.addColorStop(1,"#92b494");ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);let horizon=C.oy-C.f*C.sp/C.cp;ctx.fillStyle="#93b594";ctx.fillRect(0,Math.max(0,horizon),W,H-Math.max(0,horizon));
 // Layered hills along the horizon.
 for(let k=0;k<3;k++){ctx.fillStyle=["#b4cbc0","#a4c0ae","#91b39c"][k];ctx.beginPath();ctx.moveTo(0,horizon+15);for(let x=0;x<=W+24;x+=24){let y=horizon-18-k*7-(Math.sin(x*.008+G.yaw*2+k)*.5+.5)*(24+k*7);ctx.lineTo(x,y)}ctx.lineTo(W,horizon+16);ctx.lineTo(0,horizon+16);ctx.fill()}
 const list=[],flat=[];for(const o of mesh){if(Math.abs(o.x-C.x)>46||Math.abs(o.z-C.z)>46)continue;drawPoly(o,C,o.p.every(p=>p[1]<.035)?flat:list)}
@@ -180,9 +189,9 @@ for(const t of trees){if(Math.abs(t.x-C.x)>40||Math.abs(t.z-C.z)>40)continue;pus
 for(const p of props){if(Math.abs(p.x-C.x)>40||Math.abs(p.z-C.z)>40)continue;pushSprite(list,C,{...p,img:decorImages[p.type],kind:"decor"})}
 NPC.forEach(n=>actor(list,flat,C,{...n,active:typeof activeNPC!=="undefined"&&activeNPC()===n}));
 for(const w of walkers)actor(list,flat,C,{...w,message:Math.floor(phase/5+w.seed)%9===0?["สวัสดี!","ไปตลาดกัน","อากาศดีจัง","เจอกันนะ"][w.seed%4]:""});
-for(const p of pets)drawPet(list,flat,C,p);
+for(const p of pets)drawPet(list,flat,C,p);drawTheme(list,flat,C);
 if(typeof remotePlayers!=="undefined")for(const p of remotePlayers.values())actor(list,flat,C,{...p,online:true,message:p.bubbleUntil>Date.now()?p.bubble:""});
-if(G.mode===3){let pf=typeof profile!=="undefined"?profile:{name:"Mali",avatar:0,outfit:0};actor(list,flat,C,{x:G.x,z:G.z,height:G.height,face:G.face,avatar:pf.avatar,outfit:pf.outfit,name:pf.name,moving:G.walking,running:G.running,emote:G.emoteUntil>performance.now()?G.emote:"",message:G.bubbleUntil>Date.now()?G.bubble:""})}
+if(G.mode===3){let pf=typeof profile!=="undefined"?profile:{name:"Mali",avatar:0,outfit:0};actor(list,flat,C,{x:G.x,z:G.z,height:G.height+(activeMount?activeMount.h*.55:0),jumpHeight:G.height,self:true,face:G.face,avatar:pf.avatar,outfit:pf.outfit,name:pf.name,moving:G.walking,running:G.running,emote:activeMount?"sit":G.emoteUntil>performance.now()?G.emote:"",message:G.bubbleUntil>Date.now()?G.bubble:""})}
 list.sort((a,b)=>b.z-a.z);for(const o of [...flat,...list]){
  if(o.shadow){ctx.save();ctx.globalAlpha=o.opacity;ctx.fillStyle="#40554b";ctx.beginPath();ctx.ellipse(o.sx,o.sy,o.w,o.w*.30,0,0,Math.PI*2);ctx.fill();ctx.restore();continue}
  if(o.img){if(o.kind==="tree"&&o.img!==natureImages[2]){ctx.save();ctx.filter="hue-rotate(70deg) saturate(1.1)";drawActor(o);ctx.restore()}else drawActor(o);continue}
@@ -192,8 +201,9 @@ for(let i=0;i<24;i++){let x=((rnd(i+77)*W+phase*(9+rnd(i)*13))%W),y=((rnd(i+5)*H
 for(const l of landmarks){let p=project([l.x,l.y,l.z],C);if(p&&p[2]<19&&p[0]>15&&p[0]<W-15&&p[1]>65&&p[1]<H*.76)label(l.label,p)}}
 function canWalk(x,z){if(x<-17||x>17||z<-11||z>66)return false;return !solid.some(r=>Math.abs(x-r.x)<r.w/2+.22&&Math.abs(z-r.z)<r.d/2+.22)}
 let last=performance.now();
-function loop(t){let dt=Math.min(.12,(t-last)/1000);last=t;phase+=dt;let dx=0,dz=0;if(!G.paused){dx=(G.keys.d||G.keys.ArrowRight?1:0)-(G.keys.a||G.keys.ArrowLeft?1:0)+G.joy[0];dz=(G.keys.w||G.keys.ArrowUp?1:0)-(G.keys.s||G.keys.ArrowDown?1:0)+G.joy[1];let mag=Math.hypot(dx,dz);G.walking=mag>.05;if(mag>1){dx/=mag;dz/=mag}if(G.walking){let wx=dx*Math.cos(G.yaw)+dz*Math.sin(G.yaw),wz=-dx*Math.sin(G.yaw)+dz*Math.cos(G.yaw);G.face=Math.atan2(wx,wz);G.running=!!(G.keys.Shift||G.keys.shift||G.runToggle);const speed=(G.running?7.2:4.2)*dt;if(canWalk(G.x+wx*speed,G.z))G.x+=wx*speed;if(canWalk(G.x,G.z+wz*speed))G.z+=wz*speed}}else {G.walking=false;G.running=false;}if(G.height>0||G.vy>0){G.vy-=10.8*dt;G.height=Math.max(0,G.height+G.vy*dt);if(!G.height)G.vy=0}moveTown(dt);if(typeof smoothRemote==="function")smoothRemote(dt);draw();if(typeof updateHUD==="function"&&frame++%8===0)updateHUD();requestAnimationFrame(loop)}
+function loop(t){let dt=Math.min(.12,(t-last)/1000);last=t;phase+=dt;let dx=0,dz=0;if(!G.paused){dx=(G.keys.d||G.keys.ArrowRight?1:0)-(G.keys.a||G.keys.ArrowLeft?1:0)+G.joy[0];dz=(G.keys.w||G.keys.ArrowUp?1:0)-(G.keys.s||G.keys.ArrowDown?1:0)+G.joy[1];let mag=Math.hypot(dx,dz);G.walking=mag>.05;if(mag>1){dx/=mag;dz/=mag}if(G.walking){if(G.emote==="sit")G.emoteUntil=0;let wx=dx*Math.cos(G.yaw)+dz*Math.sin(G.yaw),wz=-dx*Math.sin(G.yaw)+dz*Math.cos(G.yaw);G.face=Math.atan2(wx,wz);G.running=!!(G.keys.Shift||G.keys.shift||G.runToggle);const speed=(activeMount?9.8:G.running?7.2:4.2)*dt;if(canWalk(G.x+wx*speed,G.z))G.x+=wx*speed;if(canWalk(G.x,G.z+wz*speed))G.z+=wz*speed}}else {G.walking=false;G.running=false;}if(G.height>0||G.vy>0){G.vy-=10.8*dt;G.height=Math.max(0,G.height+G.vy*dt);if(!G.height)G.vy=0}themeTick(dt);moveTown(dt);if(typeof smoothRemote==="function")smoothRemote(dt);draw();if(typeof themeFollow==="function")themeFollow();if(typeof updateHUD==="function"&&frame++%8===0)updateHUD();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
 function jump(){if(!G.paused&&G.height<=.001){G.vy=4.8;G.height=.015;if(typeof playFX==="function")playFX("jump")}}
+
 

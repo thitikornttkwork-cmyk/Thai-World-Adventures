@@ -85,7 +85,7 @@ $("joinRoom").onclick=()=>join($("roomName").value);$("copyRoom").onclick=async(
 $("chatMute").onclick=()=>{prefs.chatVoice=!prefs.chatVoice;persist();$("chatMute").textContent=prefs.chatVoice?"Voice on":"Voice off";$("chatVoice").checked=prefs.chatVoice};
 $("chatClear").onclick=()=>{$("chatLog").replaceChildren();$("chatPreview").replaceChildren()};$("agreeTranslate").onchange=e=>{prefs.translateConsent=e.target.checked;persist()};
 let draft={...profile};
-function avatarPath(v){return "assets/person-"+(v===0?0:v+3)+".webp"}
+function avatarPath(v){return "https://thai-language-world.vercel.app/adventures/theme/th-hero-"+(v%2)+"-0.webp"}
 function preview(){let p=$("avatarPreview");p.src=avatarPath(draft.avatar);p.style.filter=draft.outfit?"hue-rotate("+[0,45,100,175,235,310][draft.outfit]+"deg)":"none";$("previewName").textContent=$("playerName").value||"Mali";Array.from($("avatarChoices").children).forEach((b,i)=>b.classList.toggle("active",draft.avatar===i));Array.from($("outfitChoices").children).forEach((b,i)=>b.classList.toggle("active",draft.outfit===i))}
 for(let i=0;i<2;i++){let b=document.createElement("button"),img=document.createElement("img");img.src=avatarPath(i);img.alt="Style "+(i+1);b.append(img);b.onclick=()=>{draft.avatar=i;preview()};$("avatarChoices").append(b)}
 ["#4d8986","#ada267","#7aab70","#8798d3","#ce83c4","#d59080"].forEach((c,i)=>{let b=document.createElement("button");b.style.background=c;b.setAttribute("aria-label","Outfit colour "+(i+1));b.onclick=()=>{draft.outfit=i;preview()};$("outfitChoices").append(b)});
@@ -102,4 +102,5 @@ $("musicVolume").oninput=e=>{prefs.music=+e.target.value;music.volume=prefs.musi
 refreshAudioSettings();setInterval(()=>{if(G.walking&&!G.paused&&G.height<.02)playFX("step")},480);setOnline(false);$("roomName").value=room;
 let lastRetry=0;setInterval(()=>{if(joined)sync();else if(!connecting&&prefs.lang&&Date.now()-lastRetry>12000){lastRetry=Date.now();join(room)}},2600);
 if(prefs.lang)join(room);window.addEventListener("pagehide",()=>{try{window.thaiBackend?.then(b=>b("leave",state())).catch(()=>{})}catch{}});
+
 
