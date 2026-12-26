@@ -23,7 +23,7 @@ function loadSprite(file){let img=new Image();img.src="assets/"+file+".webp";ret
 for(let i=0;i<8;i++){characterImages.push(loadSprite("person-"+i));animImages.push(loadSprite("anim-"+i))}
 for(let i=0;i<6;i++)natureImages.push(loadSprite("nature-"+i))
 const themeRoot="https://thai-language-world.vercel.app/adventures/theme/",themePic=(n)=>{let i=new Image();i.src=themeRoot+n+".webp";return i},heroMotion=Array.from({length:2},(_,a)=>Array.from({length:8},(_,f)=>themePic("th-hero-"+a+"-"+f))),beastMotion=Array.from({length:4},(_,a)=>Array.from({length:2},(_,f)=>themePic("th-beast-"+a+"-"+f)));
-const countryRoster=Array.from({length:4},()=>Array(4));const rosterSheet=themePic("th-roster");rosterSheet.onload=()=>{const cw=rosterSheet.naturalWidth/4,ch=rosterSheet.naturalHeight/4;for(let i=0;i<4;i++)for(let j=0;j<4;j++){const c=document.createElement("canvas");c.width=cw;c.height=ch;c.getContext("2d").drawImage(rosterSheet,j*cw,i*ch,cw,ch,0,0,cw,ch);c.complete=true;c.naturalWidth=c.width;c.naturalHeight=c.height;c.rigKey="th-roster-"+i;countryRoster[i][j]=c}};
+const countryRoster=Array.from({length:4},()=>Array(4));const rosterSheet=themePic("th-roster");rosterSheet.onload=()=>{const cw=rosterSheet.naturalWidth/4,ch=rosterSheet.naturalHeight/4;for(let i=0;i<4;i++)for(let j=0;j<4;j++){const c=document.createElement("canvas");c.width=cw;c.height=ch;c.getContext("2d").drawImage(rosterSheet,j*cw,i*ch,cw,ch,0,0,cw,ch);c.complete=true;c.naturalWidth=c.width;c.naturalHeight=c.height;c.rigKey="th-roster-"+i+"-"+j;countryRoster[i][j]=c}};
  const npcMotion=Array.from({length:4},(_,a)=>Array.from({length:6},(_,f)=>loadSprite("walk-"+a+"-"+f)));
 const animalMotion=Array.from({length:5},(_,a)=>Array.from({length:4},(_,f)=>loadSprite("pet-"+a+"-"+f)));
 const decorImages=Array.from({length:9},(_,i)=>loadSprite("decor-"+i));
@@ -108,8 +108,8 @@ function facing(face){const a=Math.atan2(Math.sin(face-G.yaw),Math.cos(face-G.ya
 const ready=img=>img?.complete&&img.naturalWidth;
 function avatarImage(avatar,face,moving,running,emote,stride=0,hero=false,height=0){
  let dir=emote==="spin"?[0,3,1,2][Math.floor(phase*6)%4]:facing(face),idx=avatar>0?avatar+3:dir,step=Math.floor(stride)%2;
- if(hero){let f=height>.05?7:emote==="sit"?6:emote==="wave"?4:emote==="bow"?0:emote==="dance"||emote==="cheer"||emote==="heart"||emote==="cast"||emote==="stretch"?5:dir===1?1:dir===0?0:moving?2+Math.floor((stride||phase*6))%2:2;let img=heroMotion[avatar%2]?.[f];if(ready(img))return {img,mirror:dir===2&&f>=2&&f<=3};}
- if(!hero){let row=countryRoster[Math.max(0,avatar-2)%4],f=dir===0?0:dir===1?1:moving?2+step:2;if(ready(row?.[f]))return {img:row[f],mirror:dir===2};}
+ if(hero){let f=height>.05?7:emote==="sit"?6:emote==="wave"?4:emote==="bow"?0:emote==="dance"||emote==="cheer"||emote==="heart"||emote==="cast"||emote==="stretch"?5:dir===1?1:dir===0?0:moving?2+Math.floor((stride||phase*6))%2:2;let img=heroMotion[avatar%2]?.[f];if(ready(img))return {img,mirror:dir===2&&f>=2&&f<=3};let first=heroMotion[avatar%2]?.find(ready);return {img:first,mirror:false};}
+ if(!hero){let row=countryRoster[Math.max(0,avatar-2)%4],f=dir===0?0:dir===1?1:moving?2+step:2;if(ready(row?.[f]))return {img:row[f],mirror:dir===2};return {img:row?.find(ready),mirror:false};}
  if(avatar===0){
   let anim=-1;
   if(emote==="wave")anim=6;else if(emote==="bow")anim=7;
@@ -128,68 +128,76 @@ function actor(list,flat,C,o){
  let lift=0;
  const shadow=project([o.x,.025,o.z],C);
  if(shadow&&shadow[2]<46)flat.push({shadow:true,z:shadow[2],sx:shadow[0],sy:shadow[1],w:Math.max(3,C.f*.38/shadow[2]),opacity:Math.max(.12,.28-base*.10)});
- pushSprite(list,C,{...o,...art,h:1.62,kind:"person",height:base+lift,lean:0,emote,motionHero:!!(o.self||o.online||moving),motionDir:emote==="spin"?[0,3,1,2][Math.floor(phase*6)%4]:facing(o.face||0),motionMoving:moving,motionRunning:running,motionStride:o.stride??null,air:(o.jumpHeight??0)>.05});
+ pushSprite(list,C,{...o,...art,h:1.62,kind:"person",height:base+lift,lean:0,emote,motionHero:true,motionDir:emote==="spin"?[0,3,1,2][Math.floor(phase*6)%4]:facing(o.face||0),motionMoving:moving,motionRunning:running,motionStride:o.stride??null,air:(o.jumpHeight??0)>.05});
 }
 // Original artwork is rendered as an articulated 2D cutout; the gait drives
 // each foot independently, rather than sliding an unanimated billboard.
-const cleanHeroBounds={"en-hero-0-7.webp":159,"fr-hero-0-4.webp":228,"th-hero-0-7.webp":228,"ja-hero-0-3.webp":209,"en-hero-0-0.webp":208,"fr-hero-0-5.webp":228,"fr-hero-1-2.webp":228,"en-hero-1-1.webp":201,"zh-hero-1-0.webp":228,"fr-hero-1-5.webp":228,"en-hero-1-7.webp":183,"ja-hero-1-3.webp":203,"th-hero-0-2.webp":228,"th-hero-0-5.webp":228,"th-hero-1-6.webp":228,"zh-hero-1-7.webp":228,"fr-hero-1-0.webp":228,"zh-hero-1-4.webp":228,"en-hero-0-1.webp":208,"zh-hero-1-6.webp":228,"fr-hero-1-7.webp":200,"en-hero-0-3.webp":207,"zh-hero-0-6.webp":228,"ja-hero-1-7.webp":219,"ja-hero-0-1.webp":209,"en-hero-1-0.webp":201,"fr-hero-0-7.webp":204,"zh-hero-1-1.webp":228,"th-hero-1-2.webp":228,"fr-hero-0-1.webp":228,"ja-hero-1-2.webp":228,"ja-hero-1-4.webp":228,"ja-hero-0-4.webp":197,"fr-hero-0-6.webp":228,"zh-hero-1-5.webp":228,"ja-hero-0-5.webp":197,"fr-hero-1-1.webp":206,"th-hero-0-0.webp":228,"ja-hero-1-0.webp":204,"ja-hero-1-1.webp":203,"fr-hero-0-0.webp":228,"en-hero-0-5.webp":201,"ja-hero-0-0.webp":209,"fr-hero-1-4.webp":228,"zh-hero-0-4.webp":228,"zh-hero-1-3.webp":228,"th-hero-0-1.webp":228,"en-hero-0-4.webp":201,"fr-hero-0-3.webp":228,"zh-hero-0-5.webp":228,"ja-hero-1-6.webp":228,"ja-hero-1-5.webp":228,"th-hero-1-5.webp":228,"en-hero-1-6.webp":228,"en-hero-1-5.webp":228,"zh-hero-0-1.webp":228,"ja-hero-0-7.webp":160,"th-hero-0-4.webp":228,"en-hero-1-3.webp":201,"fr-hero-1-3.webp":228,"en-hero-1-4.webp":228,"zh-hero-0-2.webp":228,"th-hero-1-7.webp":228,"th-hero-1-0.webp":228,"th-hero-1-3.webp":228,"ja-hero-0-6.webp":192,"en-hero-0-6.webp":201,"fr-hero-0-2.webp":228,"zh-hero-1-2.webp":228,"fr-hero-1-6.webp":228,"th-hero-1-4.webp":228,"zh-hero-0-7.webp":228,"en-hero-0-2.webp":228,"th-hero-1-1.webp":228,"th-hero-0-3.webp":228,"th-hero-0-6.webp":228,"zh-hero-0-0.webp":228,"en-hero-1-2.webp":228,"zh-hero-0-3.webp":228,"ja-hero-0-2.webp":228};
-function paintHeroMotion(c,img,w,h,opts={}){
+// Render the original character artwork only. No replacement pants, skin,
+// shoes or drawn limbs. All motion is a texture-preserving sprite mesh.
+const spriteMetrics={"en-hero-0-7":[6,5,151,153,79.0,65.2,40.8,0.73],"fr-hero-0-4":[31,8,115,219,94.0,91.5,46.0,0.7],"th-hero-0-7":[23,41,117,186,79.5,40.5,23.0,0.67],"ja-hero-0-3":[15,10,118,197,67.5,72.0,66.8,0.73],"en-hero-0-0":[28,10,107,197,82.0,81.0,34.8,0.73],"fr-hero-0-5":[18,5,142,222,93.5,75.0,20.0,0.7],"fr-hero-1-2":[31,27,122,200,83.0,92.2,67.0,0.78],"en-hero-1-1":[27,5,112,195,82.0,82.8,20.2,0.78],"zh-hero-1-0":[39,9,115,218,94.0,101.5,23.0,0.91],"fr-hero-1-5":[20,16,144,211,101.5,79.2,19.2,0.78],"en-hero-1-7":[5,24,156,158,81.5,65.0,47.8,0.78],"ja-hero-1-3":[21,5,117,196,73.0,78.0,68.2,0.75],"th-hero-0-2":[20,7,124,220,79.0,80.8,71.2,0.67],"th-hero-0-5":[4,9,156,218,67.5,58.8,37.0,0.67],"th-hero-1-6":[26,59,134,168,88.5,50.5,64.0,0.87],"zh-hero-1-7":[12,46,169,181,99.0,137.0,48.5,0.91],"fr-hero-1-0":[48,26,88,201,91.5,92.0,25.8,0.78],"zh-hero-1-4":[33,5,126,222,101.0,104.0,23.0,0.91],"en-hero-0-1":[31,10,100,196,80.5,80.0,36.5,0.73],"zh-hero-1-6":[12,69,169,158,94.0,94.0,0,0.91],"fr-hero-1-7":[28,23,128,176,80.0,72.5,15.0,0.78],"en-hero-0-3":[12,13,138,193,82.0,90.5,70.0,0.73],"zh-hero-0-6":[7,64,163,163,93.0,25.5,74.0,0.88],"ja-hero-1-7":[6,35,148,183,72.5,66.5,35.2,0.75],"ja-hero-0-1":[26,10,96,198,73.5,75.0,34.2,0.73],"en-hero-1-0":[25,5,116,195,83.5,83.5,20.2,0.78],"fr-hero-0-7":[6,21,166,182,90.0,67.0,39.2,0.7],"zh-hero-1-1":[37,9,119,218,97.0,97.0,24.5,0.91],"th-hero-1-2":[32,7,121,220,95.5,90.5,74.5,0.87],"fr-hero-0-1":[43,8,92,219,88.5,89.5,32.0,0.7],"ja-hero-1-2":[19,30,121,197,80.0,75.5,78.2,0.75],"ja-hero-1-4":[31,21,116,206,92.5,88.0,20.0,0.75],"ja-hero-0-4":[31,5,101,191,91.0,82.5,37.2,0.73],"fr-hero-0-6":[4,52,170,175,102.0,76.0,34.0,0.7],"zh-hero-1-5":[4,8,185,219,105.0,98.5,29.0,0.91],"ja-hero-0-5":[7,5,130,191,61.5,82.0,28.2,0.73],"fr-hero-1-1":[55,5,87,200,100.5,101.0,25.0,0.78],"th-hero-0-0":[38,5,88,222,83.5,78.0,40.8,0.67],"ja-hero-1-0":[35,5,90,198,80.0,80.5,18.8,0.75],"ja-hero-1-1":[34,5,91,197,79.0,78.5,19.8,0.75],"fr-hero-0-0":[42,7,94,220,88.5,88.0,42.5,0.7],"en-hero-0-5":[11,5,141,195,75.5,66.0,17.2,0.73],"ja-hero-0-0":[26,10,96,198,73.5,73.0,35.5,0.73],"fr-hero-1-4":[38,17,108,210,97.5,97.0,30.5,0.78],"zh-hero-0-4":[32,5,114,222,86.0,91.0,41.0,0.88],"zh-hero-1-3":[26,14,141,213,93.5,104.0,78.0,0.91],"th-hero-0-1":[41,5,82,222,83.0,81.5,38.8,0.67],"en-hero-0-4":[24,5,114,195,79.5,83.5,38.5,0.73],"fr-hero-0-3":[22,8,134,219,80.5,88.8,81.8,0.7],"zh-hero-0-5":[4,8,170,219,93.0,79.8,18.5,0.88],"ja-hero-1-6":[12,59,136,168,77.5,100.5,49.5,0.75],"ja-hero-1-5":[22,22,133,205,76.5,92.2,26.2,0.75],"th-hero-1-5":[4,5,178,222,82.0,64.5,40.5,0.87],"en-hero-1-6":[4,76,158,151,79.5,79.5,0,0.78],"en-hero-1-5":[6,24,153,203,78.0,67.5,14.5,0.78],"zh-hero-0-1":[38,6,102,221,86.5,86.0,39.5,0.88],"ja-hero-0-7":[11,5,126,154,66.0,57.5,33.0,0.73],"th-hero-0-4":[38,13,87,214,88.0,78.0,21.5,0.67],"en-hero-1-3":[12,5,142,195,69.5,93.2,75.5,0.78],"fr-hero-1-3":[28,30,129,197,89.0,92.2,80.2,0.78],"en-hero-1-4":[24,24,117,203,84.0,87.5,23.2,0.78],"zh-hero-0-2":[21,7,136,220,88.0,95.2,70.2,0.88],"th-hero-1-7":[27,43,131,184,84.5,97.0,21.0,0.87],"th-hero-1-0":[53,5,80,222,91.0,89.0,17.5,0.87],"th-hero-1-3":[31,10,124,217,93.0,90.8,80.2,0.87],"ja-hero-0-6":[9,35,131,155,75.5,97.5,52.0,0.73],"en-hero-0-6":[4,55,155,145,88.0,88.0,0,0.73],"fr-hero-0-2":[22,8,134,219,77.0,88.0,76.2,0.7],"zh-hero-1-2":[28,12,136,215,97.0,105.0,70.8,0.91],"fr-hero-1-6":[4,59,177,168,88.5,108.0,64.0,0.78],"th-hero-1-4":[52,6,81,221,93.5,90.0,11.8,0.87],"zh-hero-0-7":[13,29,152,198,80.5,108.8,25.8,0.88],"en-hero-0-2":[11,34,140,193,78.5,93.8,69.8,0.73],"th-hero-1-1":[50,7,85,220,94.5,94.5,0,0.87],"th-hero-0-3":[20,9,124,218,79.5,82.5,70.8,0.67],"th-hero-0-6":[21,60,121,167,84.5,79.0,41.0,0.67],"zh-hero-0-0":[37,5,103,222,87.5,89.0,42.2,0.88],"en-hero-1-2":[14,32,138,195,77.5,93.2,70.2,0.78],"zh-hero-0-3":[19,7,140,220,81.0,95.2,75.8,0.88],"ja-hero-0-2":[14,29,120,198,69.5,72.8,72.8,0.73],"ja-roster-0-0":[32,8,126,278,95.5,94.5,32.5,0.7],"ja-roster-0-1":[34,8,124,278,96.5,99.5,40.5,0.7],"ja-roster-0-2":[30,8,131,278,97.5,99.5,62.8,0.7],"ja-roster-0-3":[29,8,134,278,94.0,94.2,73.5,0.7],"ja-roster-1-0":[27,8,137,278,84.5,90.5,20.0,0.73],"ja-roster-1-1":[29,8,133,278,104.0,102.2,24.2,0.73],"ja-roster-1-2":[14,8,163,278,110.0,104.0,98.5,0.73],"ja-roster-1-3":[20,9,152,277,113.0,100.5,61.2,0.73],"ja-roster-2-0":[36,8,119,278,98.0,98.5,52.2,0.75],"ja-roster-2-1":[40,8,111,278,93.5,92.5,45.0,0.75],"ja-roster-2-2":[20,8,151,278,104.5,92.0,101.0,0.75],"ja-roster-2-3":[26,8,140,278,98.0,93.8,83.5,0.75],"ja-roster-3-0":[35,8,122,278,95.5,108.0,25.2,0.91],"ja-roster-3-1":[39,8,113,278,95.5,97.5,21.5,0.91],"ja-roster-3-2":[18,8,156,278,106.5,113.2,86.8,0.91],"ja-roster-3-3":[14,8,163,278,77.0,107.5,86.2,0.91],"th-roster-0-0":[41,8,110,278,95.5,96.0,49.2,0.68],"th-roster-0-1":[40,8,111,278,95.5,95.5,47.2,0.68],"th-roster-0-2":[28,8,136,278,90.5,94.2,67.2,0.68],"th-roster-0-3":[27,8,138,278,87.5,92.2,74.5,0.68],"th-roster-1-0":[35,8,122,278,96.5,95.5,32.0,0.91],"th-roster-1-1":[37,8,118,278,89.0,90.5,31.8,0.91],"th-roster-1-2":[25,8,142,278,96.0,98.0,67.5,0.91],"th-roster-1-3":[25,8,142,278,94.0,95.0,73.0,0.91],"th-roster-2-0":[35,8,121,278,95.0,95.2,49.0,0.69],"th-roster-2-1":[36,8,120,278,95.5,96.0,46.0,0.69],"th-roster-2-2":[22,8,147,278,83.0,95.5,75.5,0.69],"th-roster-2-3":[22,8,148,278,88.0,94.0,76.2,0.69],"th-roster-3-0":[43,8,106,278,98.5,99.0,23.5,0.82],"th-roster-3-1":[45,8,102,278,95.5,96.0,25.0,0.82],"th-roster-3-2":[27,8,137,278,97.0,96.2,70.0,0.82],"th-roster-3-3":[25,8,141,278,90.0,94.5,79.5,0.82],"en-roster-0-0":[16,8,159,278,95.0,97.0,46.0,0.85],"en-roster-0-1":[18,8,156,278,95.5,96.5,48.2,0.85],"en-roster-0-2":[9,8,173,278,104.0,108.2,79.0,0.85],"en-roster-0-3":[3,22,186,264,107.5,104.5,97.2,0.85],"en-roster-1-0":[15,8,162,278,94.5,96.0,24.0,0.93],"en-roster-1-1":[16,8,160,278,98.0,68.5,34.5,0.93],"en-roster-1-2":[12,8,167,278,104.0,103.2,90.0,0.93],"en-roster-1-3":[12,8,168,278,103.5,105.5,89.0,0.93],"en-roster-2-0":[12,8,167,278,97.5,93.5,51.5,0.76],"en-roster-2-1":[18,8,156,278,99.5,101.0,51.0,0.76],"en-roster-2-2":[3,8,186,278,101.0,113.2,79.8,0.76],"en-roster-2-3":[3,17,186,269,100.0,105.0,98.5,0.76],"en-roster-3-0":[8,8,175,278,97.5,97.0,29.0,0.78],"en-roster-3-1":[12,8,167,278,94.0,96.2,30.0,0.78],"en-roster-3-2":[3,9,186,277,99.5,110.8,91.2,0.78],"en-roster-3-3":[3,12,186,274,102.5,106.5,99.5,0.78],"zh-roster-0-0":[25,8,142,278,93.5,95.0,43.5,0.92],"zh-roster-0-1":[24,8,143,278,95.0,96.0,40.2,0.92],"zh-roster-0-2":[14,8,164,278,83.0,106.2,83.8,0.92],"zh-roster-0-3":[15,8,161,278,78.0,110.2,75.0,0.92],"zh-roster-1-0":[15,8,161,278,97.0,97.5,29.0,0.94],"zh-roster-1-1":[24,8,144,278,98.0,101.5,31.0,0.94],"zh-roster-1-2":[4,8,184,278,82.0,117.5,92.2,0.94],"zh-roster-1-3":[5,8,182,278,86.0,118.8,84.8,0.94],"zh-roster-2-0":[11,8,170,278,100.0,100.0,57.0,0.84],"zh-roster-2-1":[15,8,162,278,92.0,94.0,56.5,0.84],"zh-roster-2-2":[3,8,186,278,96.5,116.0,87.2,0.84],"zh-roster-2-3":[3,8,185,278,108.5,118.2,83.5,0.84],"zh-roster-3-0":[12,8,168,278,95.5,103.2,30.5,0.94],"zh-roster-3-1":[13,8,165,278,98.0,91.5,30.8,0.94],"zh-roster-3-2":[3,28,186,258,81.5,122.0,83.0,0.94],"zh-roster-3-3":[3,34,186,252,80.0,124.0,81.0,0.94]};
+function paintSpriteRaw(c,img,w,h,opts={}){
  const {moving=false,running=false,dir="down",emote="",clock=0,air=false,stride=null}=opts;
- const side=dir==="left"||dir==="right",walking=moving&&!air&&!emote;
- const beat=clock*2*Math.PI,iw=img.naturalWidth,originalH=img.naturalHeight,ih=cleanHeroBounds[(img.src||"").split("/").pop()?.split("?")[0]]||originalH;h*=ih/originalH;
+ const iw=img.naturalWidth,ih=img.naturalHeight;if(!iw||!ih)return;
+ const artKey=img.rigKey||((img.src||"").split("/").pop()||"").split("?")[0].replace(/\.webp$/,"");
+ const m=spriteMetrics[artKey];
+ const side=dir==="left"||dir==="right",walk=moving&&!emote&&!air;
+ const [sx,sy,sw,sh,center,seam,span,cut]=m||[0,0,iw,ih,iw/2,iw/2,0,.9];
+ const scale=h*.94/sh; // a character's height and ground anchor do not change with frame padding
+ const left=(sx-center)*scale,top=-sh*scale,beat=clock*2*Math.PI;
  c.save();
- if(!walking){
-   // A pose sprite is already articulated by the artist. Never split its legs.
-   // Animate around the grounded foot instead of lifting the whole billboard.
-   if(emote==="bow")c.transform(1,0,.10+Math.sin(beat)*.025,.88,0,0);
-   else if(emote==="wave")c.transform(1,0,.025*Math.sin(beat*2),1,0,0);
-   else if(emote==="dance"||emote==="cheer")c.transform(1,0,.045*Math.sin(beat*2),1+.025*Math.cos(beat*2),0,0);
-   else if(emote==="stretch")c.scale(.99+.02*Math.sin(beat),1.03+.025*Math.sin(beat));
-   else if(emote==="cast")c.transform(1,0,.035*Math.sin(beat*3),1,0,0);
-   else if(!air&&!emote)c.scale(1,1+Math.sin(beat*.5)*.008);
-   c.drawImage(img,0,0,iw,ih,-w/2,-h,w,h);c.restore();return;
+ if(emote==="bow")c.transform(1,0,.10,.9,0,0);
+ else if(emote==="wave")c.transform(1,0,.018*Math.sin(beat*2),1,0,0);
+ else if(emote==="dance"||emote==="cheer")c.transform(1,0,.045*Math.sin(beat*2),1+.018*Math.cos(beat*2),0,0);
+ else if(emote==="stretch")c.scale(1,1.015+.015*Math.sin(beat));
+ else if(emote==="cast")c.transform(1,0,.025*Math.sin(beat*3),1,0,0);
+ if((!walk&&(!side||emote||air)) || !m || span<4){
+  // Full pose, with the original alpha and clothing silhouette.
+  c.drawImage(img,sx,sy,sw,sh,left,top,sw*scale,sh*scale);c.restore();return;
  }
- // Independent articulated legs, 180 degrees out of phase. The stance foot
- // travels backward at ground level; the swing foot crosses it and lifts.
- const src=(img.src||"").split("/").pop()||"",key=img.rigKey||src;
- const styles={
-  "ja-hero-0":[.745,"#514039","#4b3328",false],"ja-hero-1":[.77,"#f3d9c5","#493342",true],
-  "th-hero-0":[.69,"#423539","#51392a",false],"th-hero-1":[.83,"#d9a678","#60412b",true],
-  "en-hero-0":[.64,"#34364a","#392e33",false],"en-hero-1":[.76,"#e4c6b0","#394055",true],
-  "zh-hero-0":[.77,"#62756a","#3e4943",true],"zh-hero-1":[.78,"#d3c5b1","#494044",true],
-  "fr-hero-0":[.63,"#4c4856","#392e2c",false],"fr-hero-1":[.77,"#e4c9ad","#5d4238",true],
-  "ja-roster-0":[.73,"#434047","#332e30",false],"ja-roster-1":[.74,"#e8c6ad","#343344",true],"ja-roster-2":[.83,"#ecd2b6","#4b3032",true],"ja-roster-3":[.65,"#343846","#292c39",false],
-  "th-roster-0":[.65,"#35455c","#31313a",false],"th-roster-1":[.85,"#d4aa85","#5d4131",true],"th-roster-2":[.65,"#b5a48c","#514337",false],"th-roster-3":[.79,"#d9bda3","#593f36",true],
-  "en-roster-0":[.65,"#454861","#363041",false],"en-roster-1":[.76,"#e8cbb7","#51404b",true],"en-roster-2":[.65,"#676475","#403742",false],"en-roster-3":[.78,"#e1c3ac","#4e3e42",true],
-  "zh-roster-0":[.78,"#ddd1b8","#3f534e",true],"zh-roster-1":[.80,"#e4c5a7","#544039",true],"zh-roster-2":[.76,"#6a7062","#39433c",true],"zh-roster-3":[.79,"#e1c6ae","#65443e",true]
- };
- let s=Object.entries(styles).find(([k])=>key.startsWith(k))?.[1]||[.65,"#494956","#37303b",false];
- let [cut,fabric,shoe,skirt]=s,footY=-h*.012,hipY=-h*.36;let boot=!skirt&&(key.startsWith("ja-hero")||key.startsWith("en-hero")||key.startsWith("fr-hero"));
- // The original illustrated coat/skirt overlaps the joint, hiding the attachment.
- let cycle=((stride===null?clock*(running?2.25:1.6):stride/2)%1+1)%1;
- let reach=h*(running?.16:.125),legW=Math.min(w*.16,h*.085);
- function limb(ax,ay,bx,by,r1,r2,col,light){
-   let dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
-   c.beginPath();c.moveTo(ax+nx*r1,ay+ny*r1);c.quadraticCurveTo((ax+bx)/2+nx*r1,(ay+by)/2+ny*r1,bx+nx*r2,by+ny*r2);c.quadraticCurveTo(bx+dx/len*r2,by+dy/len*r2,bx-nx*r2,by-ny*r2);c.lineTo(ax-nx*r1,ay-ny*r1);c.quadraticCurveTo(ax-dx/len*r1,ay-dy/len*r1,ax+nx*r1,ay+ny*r1);
-   let g=c.createLinearGradient(ax+nx*r1,ay+ny*r1,ax-nx*r1,ay-ny*r1);g.addColorStop(0,col);g.addColorStop(.45,light);g.addColorStop(.65,light);g.addColorStop(1,col);c.fillStyle=g;c.fill();c.strokeStyle="#2c253451";c.lineWidth=Math.max(.45,h*.006);c.stroke();c.beginPath();c.moveTo(ax+nx*r1*.42,ay+ny*r1*.42);c.quadraticCurveTo((ax+bx)/2+nx*r1*.48,(ay+by)/2+ny*r1*.48,bx+nx*r2*.38,by+ny*r2*.38);c.strokeStyle="#f4d3b022";c.lineWidth=Math.max(.5,h*.009);c.stroke();
+ // The two legs are made of the real illustrated pixels below the garment.
+ // Two independent textures move in opposite phases through a passing pose.
+ // Long robes have only a tiny exposed-foot mesh; the skirt is never replaced.
+ const phase=((stride===null?clock*(running?2.35:1.65):stride/2)%1+1)%1;
+ const t=phase*2*Math.PI,travel=walk?Math.pow(Math.sin(t),2):.83;
+ const start=Math.min(sh-3,Math.round(sh*cut)),legH=sh-start;
+ const maxShift=side?Math.min(span*.42,legH*(cut>.88?.28:.64)):Math.min(span*.035,legH*.13);
+ const shift=side?travel*maxShift:0;
+ const footLift=Math.min(legH*.24,sh*.035)*(running?1.15:1);
+ const p=walk?[Math.max(0,Math.sin(t)),Math.max(0,-Math.sin(t))]:[0,0];
+ // upper body & entire robe remain the original image.
+ c.drawImage(img,sx,sy,sw,start+1,left,top,sw*scale,(start+1)*scale);
+ // Return texture to the unaltered contact pose at the end of a cycle.
+ // Render each strip continuously; the overlap at the hip is subpixel.
+ const step=2;
+ for(const k of (Math.sin(t)>=0?[1,0]:[0,1])){
+  for(let y=start;y<sh;y+=step){
+   const e=Math.min(sh,y+step),u=(y-start)/legH,v=(e-start)/legH;
+   const smooth=x=>x*x*(3-2*x);
+   const f=smooth(u),g=smooth(v),split=Math.round(center+(seam-center)*f);
+   const l=k===0?sx:Math.max(sx,Math.min(sx+sw-1,split)),r=k===0?Math.max(sx+1,Math.min(sx+sw,split)):sx+sw;
+   if(r<=l)continue;
+   const dx=(k===0?1:-1)*shift*f,dy=-p[k]*footLift*f,dy2=-p[k]*footLift*g;
+   c.drawImage(img,l,sy+y,r-l,e-y,(l-center+dx)*scale,top+(y+dy)*scale,(r-l)*scale,Math.max(.1,(e-y+dy2-dy)*scale+.28));
+  }
  }
- for(let j of [1,0]){
-   let t=(cycle+j*.5)%1,stance=t<.60,u=stance?t/.60:(t-.60)/.40;
-   let progress=stance?1-2*u:-1+2*u*u*(3-2*u),lift=stance?0:Math.sin(Math.PI*u)*h*(running?.13:.095);
-   let px=side?(j?-.018:.018)*h:(j?-.064:.064)*h,ax=px+(side?progress*reach:progress*h*.016);
-   let ay=footY-lift+(side?0:progress*h*.025),kx=(px+ax)/2+(side?h*(stance?.018:.05):0),ky=(hipY+ay)/2-h*.014;
-   c.save();if(j)c.filter="brightness(.77)";
-   limb(px,hipY,kx,ky,legW*.60,legW*.49,fabric,fabric);
-   limb(kx,ky,ax,ay-h*.027,legW*.48,legW*.38,fabric,fabric);
-   if(boot)limb(kx+(ax-kx)*.48,ay-h*.12,ax,ay-h*.025,legW*.46,legW*.43,shoe,shoe);
-   if(skirt)limb(ax,ay-h*.095,ax,ay-h*.024,legW*.39,legW*.36,shoe,shoe);
-   c.translate(ax,ay); if(side)c.rotate(stance?0:-Math.sin(Math.PI*u)*.27);
-   let a=side?-h*.042:-h*.035,b=side?h*.072:h*.038,sy=-h*(boot?.063:.048);
-   c.beginPath();c.moveTo(a,sy);c.quadraticCurveTo(a-h*.008,sy*.4,a,0);c.lineTo(b*.78,0);c.quadraticCurveTo(b,h*.001,b,-h*.015);c.quadraticCurveTo(b,-h*.035,b*.42,-h*.033);c.lineTo(h*.018,sy);c.closePath();let sh=c.createLinearGradient(0,sy,0,0);sh.addColorStop(0,shoe);sh.addColorStop(.7,shoe);sh.addColorStop(1,"#29242b");c.fillStyle=sh;c.fill();c.strokeStyle="#211e2c";c.lineWidth=Math.max(.5,h*.005);c.stroke();c.beginPath();c.moveTo(a,-h*.006);c.lineTo(b*.8,-h*.006);c.strokeStyle="#a8938177";c.lineWidth=Math.max(.5,h*.007);c.stroke();c.restore();
- }
- let sourceCut=Math.round(ih*cut);
- c.drawImage(img,0,0,iw,sourceCut,-w/2,-h,w,h*cut);
  c.restore();
+}
+
+
+// Cache the complete textured pose at a fixed raster size; each actor is
+// drawn with one image call on mobile. Only the artwork (never synthetic parts)
+// is in the cache. Separate cache entries for every character and direction.
+const spriteFrameCache=new WeakMap();
+function paintHeroMotion(c,img,w,h,o={}){
+ if(!img?.naturalWidth||!img.naturalHeight)return;
+ const key=img.rigKey||((img.src||"").split("/").pop()||"").split("?")[0].replace(/\.webp$/,"");
+ if(!spriteMetrics[key]||o.emote||o.air||(!o.moving&&o.dir!=="left"&&o.dir!=="right")){paintSpriteRaw(c,img,w,h,o);return}
+ const phase=((o.stride==null?(o.clock||0)*(o.running?2.35:1.65):o.stride/2)%1+1)%1;
+ const frame=Math.floor(phase*12)%12, id=(o.dir==="left"||o.dir==="right"?"side":"straight")+":"+(o.moving?frame:"stand");
+ let frames=spriteFrameCache.get(img);if(!frames){frames=new Map();spriteFrameCache.set(img,frames)}
+ let raster=frames.get(id);
+ if(!raster){raster=document.createElement("canvas");raster.width=200;raster.height=172;const brush=raster.getContext("2d");brush.translate(100,168);paintSpriteRaw(brush,img,100,166,{...o,stride:frame/6});frames.set(id,raster)}
+ const s=h/166;c.drawImage(raster,-100*s,-168*s,200*s,172*s);
 }
 
 function drawActor(o){
@@ -281,7 +289,7 @@ for(const l of landmarks){let p=project([l.x,l.y,l.z],C);if(p&&p[2]<19&&p[0]>15&
 function canWalk(x,z){if(x<-17||x>17||z<-11||z>66)return false;return !solid.some(r=>Math.abs(x-r.x)<r.w/2+.22&&Math.abs(z-r.z)<r.d/2+.22)}
 function tapGround(clientX,clientY){let r=canvas.getBoundingClientRect(),C=camera(),sx=(clientX-r.left)*W/r.width,sy=(clientY-r.top)*H/r.height,u=(sx-C.ox)/C.f,v=(C.oy-sy)/C.f,den=v*C.cp-C.sp;if(den>=-.01)return;let d=-C.y/den,front=d*(v*C.sp+C.cp),side=d*u,x=C.x+front*C.sy+side*C.cy,z=C.z+front*C.cy-side*C.sy;if(d<0||d>70)return;x=Math.max(-16.7,Math.min(16.7,x));z=Math.max(-10.7,Math.min(65.7,z));if(canWalk(x,z))G.tapTarget={x,z};}
 let last=performance.now();
-function loop(t){let dt=Math.min(.12,(t-last)/1000);last=t;phase+=dt;let dx=0,dz=0;if(!G.paused){dx=(G.keys.d||G.keys.ArrowRight?1:0)-(G.keys.a||G.keys.ArrowLeft?1:0)+G.joy[0];dz=(G.keys.w||G.keys.ArrowUp?1:0)-(G.keys.s||G.keys.ArrowDown?1:0)+G.joy[1];let manual=Math.hypot(dx,dz);if(manual>.05)G.tapTarget=null;else if(G.tapTarget){let tx=G.tapTarget.x-G.x,tz=G.tapTarget.z-G.z,d=Math.hypot(tx,tz);if(d<.32)G.tapTarget=null;else{dx=(tx*Math.cos(G.yaw)-tz*Math.sin(G.yaw))/d;dz=(tx*Math.sin(G.yaw)+tz*Math.cos(G.yaw))/d;}}let mag=Math.hypot(dx,dz);G.walking=mag>.05;if(mag>1){dx/=mag;dz/=mag}if(G.walking){if(G.emote)G.emoteUntil=0;let wx=dx*Math.cos(G.yaw)+dz*Math.sin(G.yaw),wz=-dx*Math.sin(G.yaw)+dz*Math.cos(G.yaw);G.face=Math.atan2(wx,wz);G.running=!!(G.keys.Shift||G.keys.shift||G.runToggle);const ox=G.x,oz=G.z,speed=(activeMount?9.8:G.running?7.2:4.2)*dt;if(canWalk(G.x+wx*speed,G.z))G.x+=wx*speed;if(canWalk(G.x,G.z+wz*speed))G.z+=wz*speed;if(G.tapTarget&&Math.hypot(G.x-ox,G.z-oz)<.0001)G.tapTarget=null;G.stride=(G.stride||0)+Math.hypot(G.x-ox,G.z-oz)*(G.running?1.5:2.1);G.walking=Math.hypot(G.x-ox,G.z-oz)>.0002;if(!G.walking)G.running=false}}else {G.walking=false;G.running=false;}if(G.height>0||G.vy>0){G.vy-=10.8*dt;G.height=Math.max(0,G.height+G.vy*dt);if(!G.height)G.vy=0}themeTick(dt);moveTown(dt);if(typeof smoothRemote==="function")smoothRemote(dt);draw();if(typeof themeFollow==="function")themeFollow();if(typeof updateHUD==="function"&&frame++%8===0)updateHUD();requestAnimationFrame(loop)}
+function loop(t){let dt=Math.min(.12,(t-last)/1000);last=t;phase+=dt;let dx=0,dz=0;if(!G.paused){dx=(G.keys.d||G.keys.ArrowRight?1:0)-(G.keys.a||G.keys.ArrowLeft?1:0)+G.joy[0];dz=(G.keys.w||G.keys.ArrowUp?1:0)-(G.keys.s||G.keys.ArrowDown?1:0)+G.joy[1];let manual=Math.hypot(dx,dz);if(manual>.05)G.tapTarget=null;else if(G.tapTarget){let tx=G.tapTarget.x-G.x,tz=G.tapTarget.z-G.z,d=Math.hypot(tx,tz);if(d<.32)G.tapTarget=null;else{dx=(tx*Math.cos(G.yaw)-tz*Math.sin(G.yaw))/d;dz=(tx*Math.sin(G.yaw)+tz*Math.cos(G.yaw))/d;}}let mag=Math.hypot(dx,dz);G.walking=mag>.05;if(mag>1){dx/=mag;dz/=mag}if(G.walking){if(G.emote)G.emoteUntil=0;let wx=dx*Math.cos(G.yaw)+dz*Math.sin(G.yaw),wz=-dx*Math.sin(G.yaw)+dz*Math.cos(G.yaw);G.face=Math.atan2(wx,wz);G.running=!!(G.keys.Shift||G.keys.shift||G.runToggle);const ox=G.x,oz=G.z,speed=(activeMount?9.8:G.running?6.5:3.6)*dt;if(canWalk(G.x+wx*speed,G.z))G.x+=wx*speed;if(canWalk(G.x,G.z+wz*speed))G.z+=wz*speed;if(G.tapTarget&&Math.hypot(G.x-ox,G.z-oz)<.0001)G.tapTarget=null;G.stride=(G.stride||0)+Math.hypot(G.x-ox,G.z-oz)*(G.running?.68:.85);G.walking=Math.hypot(G.x-ox,G.z-oz)>.0002;if(!G.walking)G.running=false}}else {G.walking=false;G.running=false;}if(G.height>0||G.vy>0){G.vy-=10.8*dt;G.height=Math.max(0,G.height+G.vy*dt);if(!G.height)G.vy=0}themeTick(dt);moveTown(dt);if(typeof smoothRemote==="function")smoothRemote(dt);draw();if(typeof themeFollow==="function")themeFollow();if(typeof updateHUD==="function"&&frame++%8===0)updateHUD();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
 function jump(){if(!G.paused&&G.height<=.001){G.vy=4.8;G.height=.015;if(typeof playFX==="function")playFX("jump")}}
