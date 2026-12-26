@@ -1,5 +1,5 @@
 /* Device-local avatar & actual shared room, with explicit online status. */
-const profile={name:"Mali",avatar:0,outfit:0};try{const old=JSON.parse(localStorage.getItem("twa-save-v2")||"null")?.profile;if(old){profile.name=old.name||"Mali";profile.avatar=old.gender==="boy"?0:1;}}catch{}
+const profile={name:"Krit",avatar:0,outfit:0};try{const old=JSON.parse(localStorage.getItem("twa-save-v2")||"null")?.profile;if(old){profile.name=old.name||"Mali";profile.avatar=old.gender==="boy"?0:1;}}catch{}
 try{Object.assign(profile,JSON.parse(localStorage.getItem("baanmali-profile")||"{}"));profile.avatar=(Number(profile.avatar)||0)%2;profile.outfit=Math.min(5,Math.max(0,Number(profile.outfit)||0));profile.name=String(profile.name||"Mali").slice(0,20)}catch{}
 const remotePlayers=new Map(),chatItems=[],mutedPlayers=new Set();
 const uuid=()=>crypto.randomUUID?crypto.randomUUID():Array.from({length:36},(_,i)=>[8,13,18,23].includes(i)?"-":"0123456789abcdef"[crypto.getRandomValues(new Uint8Array(1))[0]%16]).join("");
@@ -88,7 +88,7 @@ $("chatClear").onclick=()=>{$("chatLog").replaceChildren();$("chatPreview").repl
 let draft={...profile};
 function avatarPath(v){return "https://thai-language-world.vercel.app/adventures/theme/th-hero-"+(v%2)+"-0.webp"}
 function preview(){let p=$("avatarPreview");p.src=avatarPath(draft.avatar);p.style.filter=draft.outfit?"hue-rotate("+[0,45,100,175,235,310][draft.outfit]+"deg)":"none";$("previewName").textContent=$("playerName").value||"Mali";Array.from($("avatarChoices").children).forEach((b,i)=>b.classList.toggle("active",draft.avatar===i));Array.from($("outfitChoices").children).forEach((b,i)=>b.classList.toggle("active",draft.outfit===i))}
-for(let i=0;i<2;i++){let b=document.createElement("button"),img=document.createElement("img");img.src=avatarPath(i);img.alt="Style "+(i+1);b.append(img);b.onclick=()=>{draft.avatar=i;preview()};$("avatarChoices").append(b)}
+for(let i=0;i<2;i++){let b=document.createElement("button"),img=document.createElement("img");img.src=avatarPath(i);img.alt="Style "+(i+1);b.append(img);b.onclick=()=>{draft.avatar=i;if(["Krit","Mali"].includes($("playerName").value))$("playerName").value=i===0?"Krit":"Mali";preview()};$("avatarChoices").append(b)}
 ["#4d8986","#ada267","#7aab70","#8798d3","#ce83c4","#d59080"].forEach((c,i)=>{let b=document.createElement("button");b.style.background=c;b.setAttribute("aria-label","Outfit colour "+(i+1));b.onclick=()=>{draft.outfit=i;preview()};$("outfitChoices").append(b)});
 $("wardrobe").onclick=()=>{draft={...profile};$("playerName").value=profile.name;preview();open("characterPanel")};$("playerName").oninput=preview;$("saveCharacter").onclick=()=>{Object.assign(profile,draft,{name:$("playerName").value.trim().slice(0,20)||"Mali"});try{localStorage.setItem("baanmali-profile",JSON.stringify(profile))}catch{}close("characterPanel");notify(tr("บันทึกตัวละครแล้ว","Character saved"));sync()};
 $("run").onclick=()=>{G.runToggle=!G.runToggle;$("run").classList.toggle("active",G.runToggle)};$("jump").onclick=jump;

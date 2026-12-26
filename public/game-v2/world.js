@@ -76,7 +76,7 @@ for(let z=-10;z<=65;z+=7)for(let side of [-1,1]){let x=side*(4.8+rnd(z+side)*.6)
 for(let z=2;z<65;z+=12){tree(-15.5,z,z*4,false);tree(15.4,z,z*7,false)}
 ground(10.5,44,12,9,"#a6c4a0");disk(11,.028,44,3.0,2.35,"#80b7bd");disk(11,.032,44,2.73,2.06,"#93c7c8");bench(7.3,44);bench(10,47);fence(16.2,39,10);tree(14,40,18,true);tree(14,47,81,true);
 for(let i=0;i<5;i++){stall(7.4,49+i*3,["#bc6675","#71969b","#d09b71"][i%3]);stall(-7.4,52+i*3,["#789b81","#bd7788","#7b88a8"][i%3])}
-for(let s of [-1,1]){box(s*2.65,0,56,.23,3.5,.24,"#a65050");box(s*2.65,3.25,56,.32,.2,.32,"#474a49")}box(0,3.5,56,6.25,.25,.38,"#aa4c54");box(0,3.13,56,5.9,.17,.25,"#bb6666");
+for(let s of [-1,1]){box(s*2.65,0,56,.40,3.5,.40,"#ac7041");box(s*2.65,3.25,56,.60,.22,.60,"#d9b76a");box(s*2.65,0,56,.72,.42,.72,"#c99755")}roof(0,3.45,56,6.6,1.9,1.20,"#ad5530");roof(0,4.18,56,4.9,1.6,.92,"#c9703a");gem(0,5.45,56,.18,.45,.18,"#f0cb70");
 for(let z=3;z<60;z+=9)for(let side of [-1,1]){let x=side*5.4;box(x,.02,z,.85,.20,.55,"#966d57");for(let n=0;n<5;n++)gem(x-.3+n*.15,.34,z,.12,.17,.12,["#f7d8a6","#eab3bf","#f0e5ba"][n%3])}
 for(let i=0;i<25;i++){let x=(rnd(i*8)-.5)*54,z=9+rnd(i*7)*61;if(Math.abs(x)>17)tree(x,z,i+100,false)}
 extraDecor();
@@ -121,7 +121,7 @@ function actor(list,flat,C,o){
  let lift=0;
  const shadow=project([o.x,.025,o.z],C);
  if(shadow&&shadow[2]<46)flat.push({shadow:true,z:shadow[2],sx:shadow[0],sy:shadow[1],w:Math.max(3,C.f*.38/shadow[2]),opacity:Math.max(.12,.28-base*.10)});
- pushSprite(list,C,{...o,...art,h:1.62,kind:"person",height:base+lift,lean:0,emote,motionHero:!!(o.self||o.online),motionDir:emote==="spin"?[0,3,1,2][Math.floor(phase*6)%4]:facing(o.face||0),motionMoving:moving,motionRunning:running,air:(o.jumpHeight??0)>.05});
+ pushSprite(list,C,{...o,...art,h:1.62,kind:"person",height:base+lift,lean:0,emote,motionHero:!!(o.self||o.online||moving&&[0,1].includes(facing(o.face||0))),motionDir:emote==="spin"?[0,3,1,2][Math.floor(phase*6)%4]:facing(o.face||0),motionMoving:moving,motionRunning:running,air:(o.jumpHeight??0)>.05});
 }
 // Original artwork is rendered as an articulated 2D cutout; the gait drives
 // each foot independently, rather than sliding an unanimated billboard.
@@ -189,9 +189,7 @@ function drawActor(o){
 }
 // Autonomous residents choose collision-free destinations, pause, and turn toward their next waypoint.
 const walkers=Array.from({length:18},(_,i)=>({x:(i%2?1:-1)*(2.9+rnd(i*17)*.65),z:-8+i*4,avatar:2+i%4,outfit:0,seed:i+5,speed:.65+rnd(i+217)*.52,face:i%2?0:Math.PI,moving:false,stride:0,wait:rnd(i+16)*2,kind:"resident"}));
-const petDefs=[
- [0,-2,3,.44],[1,2,14,.56],[0,3,28,.43],[1,-2,44,.55],[2,2,39,.38],[2,-2,46,.40],[3,8.5,41,.38],[3,9.2,47,.37],[4,-2,8,.24],[4,2,37,.24],[4,4,49,.24],[0,-2,55,.43]
-];
+const petDefs=[[2,-2,12,.92],[1,2,25,1.0],[2,3,36,.85],[1,-2,49,1.0],[0,2,58,1.35],[3,2,42,.64]];
 const pets=petDefs.map(([type,x,z,h],i)=>({type,x,z,h,homeX:x,homeZ:z,seed:80+i,speed:type===4?1.15:.38+rnd(79+i)*.52,face:rnd(i)*6.28,moving:false,stride:0,wait:rnd(i+91)*2,kind:"animal"}));
 for(const [i,n] of NPC.entries()){n.homeX=n.x;n.homeZ=n.z;n.avatar=[2,5,5,2,4,5,4,3,3][i]??2;n.seed=170+i;n.speed=.60+rnd(i*21)*.23;n.face=0;n.moving=false;n.stride=0;n.wait=1+rnd(i+413)*2;n.kind="quest"}
 const residents=[...walkers,...NPC];
