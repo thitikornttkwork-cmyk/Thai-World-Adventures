@@ -191,8 +191,8 @@ function drawActor(o){
   else if(o.emote==="wave"&&o.avatar>0){ctx.font=Math.max(12,h*.15)+"px system-ui";ctx.fillText("👋",w*.48,-h*.70)}
  }else{ctx.drawImage(o.img,-o.w/2,-o.h,o.w,o.h)}
  ctx.restore();
- if((o.kind==="monster"||o.kind==="mount")&&o.name){label(o.name+(o.kind==="monster"?" · "+o.hp+" HP":""),[o.sx,o.sy-o.h-10]);}if(o.kind==="person"&&o.name){const p=[o.sx,o.sy-o.h-12];if(p[1]>40&&p[0]>5&&p[0]<W-5)label(o.name,p,!!o.active,!!o.online)}
- if(o.message){let p=[o.sx,o.sy-o.h-45];if(p[1]>30&&p[0]>0&&p[0]<W){ctx.font="13px system-ui";const txt=o.message.slice(0,30);const w=Math.min(230,ctx.measureText(txt).width+19);roundRect(p[0]-w/2,p[1]-15,w,22,9);ctx.fillStyle="#fff6ed";ctx.fill();ctx.fillStyle="#403d3d";ctx.textAlign="center";ctx.fillText(txt,p[0],p[1]+1,w-10)}}
+ if((o.kind==="monster"||o.kind==="mount")&&o.name){label(o.name+(o.kind==="monster"?" · "+o.hp+" HP":""),[o.sx,o.sy-o.h-10]);}if(o.kind==="person"&&o.name){const p=[o.sx,o.sy-o.h-12];if(p[1]>40&&p[0]>5&&p[0]<W-5)label(o.name,p,!!o.active,!!(o.online||o.self))}
+ if(o.message){let p=[o.sx,o.sy-o.h-45];if(p[1]>30&&p[0]>0&&p[0]<W){label(o.message.slice(0,30),[p[0],p[1]+5],false,false,true)}}
 }
 // Autonomous residents choose collision-free destinations, pause, and turn toward their next waypoint.
 const walkers=Array.from({length:18},(_,i)=>({x:(i%2?1:-1)*(2.9+rnd(i*17)*.65),z:-8+i*4,avatar:2+i%4,outfit:0,seed:i+5,speed:.65+rnd(i+217)*.52,face:i%2?0:Math.PI,moving:false,stride:0,wait:rnd(i+16)*2,kind:"resident"}));
@@ -234,7 +234,7 @@ function drawPet(list,flat,C,p){let dir=facing(p.face),row=animalMotion[p.type],
  let shadow=project([p.x,.025,p.z],C);if(shadow&&shadow[2]<46)flat.push({shadow:true,z:shadow[2],sx:shadow[0],sy:shadow[1],w:Math.max(2,C.f*p.h*.22/shadow[2]),opacity:.22});pushSprite(list,C,{...p,img,mirror,kind:"pet",height:y})
 }
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
-function label(s,p,active=false,online=false){ctx.save();ctx.font=(active?"bold ":"")+"13px system-ui";ctx.textAlign="center";const w=Math.min(W-10,ctx.measureText(s).width+20);roundRect(p[0]-w/2,p[1]-21,w,25,8);ctx.fillStyle=online?"#395f9cdd":active?"#f2d0d4":"#254940dd";ctx.fill();ctx.fillStyle=active?"#314e42":"#fff9e9";ctx.fillText(s,p[0],p[1]-4);ctx.restore()}
+let labelQueue=[];function label(s,p,active=false,online=false,bubble=false){labelQueue.push({s:String(s),p,active,online,bubble})}function paintLabels(){const used=[];for(const t of labelQueue.sort((a,b)=>(Number(b.online)*3+Number(b.active)*2+Number(b.bubble))-(Number(a.online)*3+Number(a.active)*2+Number(a.bubble))||b.p[1]-a.p[1])){ctx.save();ctx.font=(t.active?"bold ":"")+"13px system-ui";ctx.textAlign="center";const w=Math.min(230,W-12,ctx.measureText(t.s).width+20),x=Math.max(w/2+5,Math.min(W-w/2-5,t.p[0]));let y=t.p[1],r;for(let i=0;i<4;i++){r={x:x-w/2,y:y-21,w,h:25};if(!used.some(a=>r.x<a.x+a.w+3&&r.x+r.w+3>a.x&&r.y<a.y+a.h+3&&r.y+r.h+3>a.y))break;y-=28;r=null}if(r&&r.y>42&&r.y<H-50){used.push(r);roundRect(r.x,r.y,w,25,8);ctx.fillStyle=t.bubble?"#fff6ed":t.online?"#395f9cef":t.active?"#f2d0d4":"#254940ee";ctx.fill();ctx.fillStyle=t.active||t.bubble?"#314e42":"#fff9e9";ctx.fillText(t.s,x,y-4,w-10)}ctx.restore()}labelQueue=[]}
 const themeMounts=[{x:-1.7,z:2.5,type:0,h:2.05,name:"ช้างไทย"},{x:1.8,z:5.5,type:1,h:1.65,name:"ม้าไทย"}],themeMonsters=[{x:0,z:17,type:3,name:"พญานาคฝึกวิชา",hp:100},{x:1.5,z:40,type:2,name:"กระบือผู้พิทักษ์",hp:100}];
  let battleWins=Number(localStorage.getItem("lw-battle-th")||0),activeMount=null,health=100;
  function themeRide(){if(G.paused)return;if(activeMount){activeMount.x=G.x;activeMount.z=G.z;activeMount=null;notify("ลงจากพาหนะ");return}let m=themeMounts.find(m=>Math.hypot(G.x-m.x,G.z-m.z)<3.3);if(m){activeMount=m;notify(m.name)}else notify("เข้าใกล้พาหนะก่อน")}
@@ -256,6 +256,7 @@ list.sort((a,b)=>b.z-a.z);for(const o of [...flat,...list]){
  if(o.shadow){ctx.save();ctx.globalAlpha=o.opacity;ctx.fillStyle="#40554b";ctx.beginPath();ctx.ellipse(o.sx,o.sy,o.w,o.w*.30,0,0,Math.PI*2);ctx.fill();ctx.restore();continue}
  if(o.img){if(o.kind==="tree"&&o.img!==natureImages[2]){ctx.save();ctx.filter="hue-rotate(70deg) saturate(1.1)";drawActor(o);ctx.restore()}else drawActor(o);continue}
  ctx.beginPath();ctx.moveTo(...o.coords[0]);for(let i=1;i<o.coords.length;i++)ctx.lineTo(...o.coords[i]);ctx.closePath();ctx.fillStyle=o.c;ctx.fill();}
+paintLabels();
 // Cherry petals in foreground; no external textures.
 for(let i=0;i<24;i++){let x=((rnd(i+77)*W+phase*(9+rnd(i)*13))%W),y=((rnd(i+5)*H+phase*(7+rnd(i+4)*10))%H);ctx.save();ctx.translate(x,y);ctx.rotate(phase*.5+i);ctx.fillStyle=i%2?"#f9d36caa":"#fff1babb";ctx.beginPath();ctx.ellipse(0,0,3,1.8,0,0,Math.PI*2);ctx.fill();ctx.restore()}
 for(const l of landmarks){let p=project([l.x,l.y,l.z],C);if(p&&p[2]<19&&p[0]>15&&p[0]<W-15&&p[1]>65&&p[1]<H*.76)label(l.label,p)}}
