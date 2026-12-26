@@ -23,7 +23,7 @@ function loadSprite(file){let img=new Image();img.src="assets/"+file+".webp";ret
 for(let i=0;i<8;i++){characterImages.push(loadSprite("person-"+i));animImages.push(loadSprite("anim-"+i))}
 for(let i=0;i<6;i++)natureImages.push(loadSprite("nature-"+i))
 const themeRoot="https://thai-language-world.vercel.app/adventures/theme/",themePic=(n)=>{let i=new Image();i.src=themeRoot+n+".webp";return i},heroMotion=Array.from({length:2},(_,a)=>Array.from({length:8},(_,f)=>themePic("th-hero-"+a+"-"+f))),beastMotion=Array.from({length:4},(_,a)=>Array.from({length:2},(_,f)=>themePic("th-beast-"+a+"-"+f)));
-const countryRoster=Array.from({length:4},()=>Array(4));const rosterSheet=themePic("th-roster");rosterSheet.onload=()=>{const cw=rosterSheet.naturalWidth/4,ch=rosterSheet.naturalHeight/4;for(let i=0;i<4;i++)for(let j=0;j<4;j++){const c=document.createElement("canvas");c.width=cw;c.height=ch;c.getContext("2d").drawImage(rosterSheet,j*cw,i*ch,cw,ch,0,0,cw,ch);c.complete=true;c.naturalWidth=c.width;c.naturalHeight=c.height;countryRoster[i][j]=c}};
+const countryRoster=Array.from({length:4},()=>Array(4));const rosterSheet=themePic("th-roster");rosterSheet.onload=()=>{const cw=rosterSheet.naturalWidth/4,ch=rosterSheet.naturalHeight/4;for(let i=0;i<4;i++)for(let j=0;j<4;j++){const c=document.createElement("canvas");c.width=cw;c.height=ch;c.getContext("2d").drawImage(rosterSheet,j*cw,i*ch,cw,ch,0,0,cw,ch);c.complete=true;c.naturalWidth=c.width;c.naturalHeight=c.height;c.rigKey="th-roster-"+i;countryRoster[i][j]=c}};
  const npcMotion=Array.from({length:4},(_,a)=>Array.from({length:6},(_,f)=>loadSprite("walk-"+a+"-"+f)));
 const animalMotion=Array.from({length:5},(_,a)=>Array.from({length:4},(_,f)=>loadSprite("pet-"+a+"-"+f)));
 const decorImages=Array.from({length:9},(_,i)=>loadSprite("decor-"+i));
@@ -132,10 +132,11 @@ function actor(list,flat,C,o){
 }
 // Original artwork is rendered as an articulated 2D cutout; the gait drives
 // each foot independently, rather than sliding an unanimated billboard.
+const cleanHeroBounds={"en-hero-0-7.webp":160,"ja-hero-0-3.webp":209,"en-hero-1-7.webp":184,"ja-hero-1-3.webp":203,"fr-hero-0-7.webp":205,"ja-hero-0-4.webp":198,"ja-hero-0-5.webp":198,"fr-hero-1-1.webp":207,"ja-hero-1-0.webp":205,"ja-hero-1-1.webp":204,"en-hero-0-5.webp":202,"ja-hero-0-0.webp":210,"en-hero-0-4.webp":202,"ja-hero-0-7.webp":161,"en-hero-1-3.webp":202,"ja-hero-0-6.webp":192,"en-hero-0-6.webp":202};
 function paintHeroMotion(c,img,w,h,opts={}){
  const {moving=false,running=false,dir="down",emote="",clock=0,air=false,stride=null}=opts;
  const side=dir==="left"||dir==="right",walking=moving&&!air&&!emote;
- const beat=clock*2*Math.PI,iw=img.naturalWidth,ih=img.naturalHeight;
+ const beat=clock*2*Math.PI,iw=img.naturalWidth,originalH=img.naturalHeight,ih=cleanHeroBounds[(img.src||"").split("/").pop()?.split("?")[0]]||originalH;h*=ih/originalH;
  c.save();
  if(!walking){
    // A pose sprite is already articulated by the artist. Never split its legs.
@@ -146,25 +147,47 @@ function paintHeroMotion(c,img,w,h,opts={}){
    else if(emote==="stretch")c.scale(.99+.02*Math.sin(beat),1.03+.025*Math.sin(beat));
    else if(emote==="cast")c.transform(1,0,.035*Math.sin(beat*3),1,0,0);
    else if(!air&&!emote)c.scale(1,1+Math.sin(beat*.5)*.008);
-   c.drawImage(img,-w/2,-h,w,h);c.restore();return;
+   c.drawImage(img,0,0,iw,ih,-w/2,-h,w,h);c.restore();return;
  }
- // Four-phase walk: contact A, passing, contact B, passing.
- // Continuous row deformation keeps the hip, knees and shoes part of one silhouette.
- // One foot is lifted while the other remains anchored; swap on the next half cycle.
- let t=stride===null?clock*(running?2.45:1.65)*Math.PI*2:stride*Math.PI;
- let pulse=Math.sin(t),pass=Math.abs(pulse),hip=Math.floor(ih*.63),mid=Math.round(iw*.5);
- c.drawImage(img,0,0,iw,hip+1,-w/2,-h,w,(hip+1)/ih*h);
- const rows=Math.max(2,Math.floor(ih/46));
- for(let y=hip;y<ih;y+=rows){
-   let end=Math.min(ih,y+rows+1),k=(y-hip)/Math.max(1,ih-hip),q=Math.pow(k,1.45);
-   let scale=1-(side?.62:.10)*pass*q,dy=(end-y)/ih*h+1;
-   for(let j=0;j<2;j++){
-     let sx=j===0?0:mid,sw=j===0?mid:iw-mid;
-     let lift=Math.max(0,pulse*(j===0?1:-1))*(running?.095:.065)*h*q;
-     let x=(sx/iw-.5)*w*scale,yy=(y/ih-1)*h-lift;
-     c.drawImage(img,sx,y,sw,end-y,x,yy,sw/iw*w*scale+.35,dy);
-   }
+ // Independent articulated legs, 180 degrees out of phase. The stance foot
+ // travels backward at ground level; the swing foot crosses it and lifts.
+ const src=(img.src||"").split("/").pop()||"",key=img.rigKey||src;
+ const styles={
+  "ja-hero-0":[.63,"#34333e","#181c29",false],"ja-hero-1":[.77,"#f3d9c5","#493342",true],
+  "th-hero-0":[.66,"#514033","#392b24",false],"th-hero-1":[.83,"#d9a678","#60412b",true],
+  "en-hero-0":[.64,"#34364a","#392e33",false],"en-hero-1":[.76,"#e4c6b0","#394055",true],
+  "zh-hero-0":[.77,"#62756a","#3e4943",true],"zh-hero-1":[.78,"#d3c5b1","#494044",true],
+  "fr-hero-0":[.63,"#4c4856","#392e2c",false],"fr-hero-1":[.77,"#e4c9ad","#5d4238",true],
+  "ja-roster-0":[.65,"#343c43","#283432",false],"ja-roster-1":[.74,"#e8c6ad","#343344",true],"ja-roster-2":[.83,"#ecd2b6","#4b3032",true],"ja-roster-3":[.65,"#343846","#292c39",false],
+  "th-roster-0":[.65,"#35455c","#31313a",false],"th-roster-1":[.85,"#d4aa85","#5d4131",true],"th-roster-2":[.65,"#b5a48c","#514337",false],"th-roster-3":[.79,"#d9bda3","#593f36",true],
+  "en-roster-0":[.65,"#454861","#363041",false],"en-roster-1":[.76,"#e8cbb7","#51404b",true],"en-roster-2":[.65,"#676475","#403742",false],"en-roster-3":[.78,"#e1c3ac","#4e3e42",true],
+  "zh-roster-0":[.78,"#ddd1b8","#3f534e",true],"zh-roster-1":[.80,"#e4c5a7","#544039",true],"zh-roster-2":[.76,"#6a7062","#39433c",true],"zh-roster-3":[.79,"#e1c6ae","#65443e",true]
+ };
+ let s=Object.entries(styles).find(([k])=>key.startsWith(k))?.[1]||[.65,"#494956","#37303b",false];
+ let [cut,fabric,shoe,skirt]=s,footY=-h*.025,hipY=-h*.37;
+ // The original illustrated coat/skirt overlaps the joint, hiding the attachment.
+ let cycle=((stride===null?clock*(running?2.25:1.6):stride/2)%1+1)%1;
+ let reach=h*(running?.16:.125),legW=Math.min(w*.16,h*.085);
+ function limb(ax,ay,bx,by,r1,r2,col,light){
+   let dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
+   c.beginPath();c.moveTo(ax+nx*r1,ay+ny*r1);c.quadraticCurveTo((ax+bx)/2+nx*r1,(ay+by)/2+ny*r1,bx+nx*r2,by+ny*r2);c.quadraticCurveTo(bx+dx/len*r2,by+dy/len*r2,bx-nx*r2,by-ny*r2);c.lineTo(ax-nx*r1,ay-ny*r1);c.quadraticCurveTo(ax-dx/len*r1,ay-dy/len*r1,ax+nx*r1,ay+ny*r1);
+   let g=c.createLinearGradient(ax+nx*r1,ay+ny*r1,ax-nx*r1,ay-ny*r1);g.addColorStop(0,col);g.addColorStop(.55,light);g.addColorStop(1,col);c.fillStyle=g;c.fill();c.strokeStyle="#2c253451";c.lineWidth=Math.max(.45,h*.006);c.stroke();
  }
+ for(let j of [1,0]){
+   let t=(cycle+j*.5)%1,stance=t<.60,u=stance?t/.60:(t-.60)/.40;
+   let progress=stance?1-2*u:-1+2*u*u*(3-2*u),lift=stance?0:Math.sin(Math.PI*u)*h*(running?.13:.095);
+   let px=side?(j?-.018:.018)*h:(j?-.064:.064)*h,ax=px+(side?progress*reach:progress*h*.016);
+   let ay=footY-lift+(side?0:progress*h*.025),kx=(px+ax)/2+(side?h*(stance?.018:.05):0),ky=(hipY+ay)/2-h*.014;
+   c.save();if(j)c.filter="brightness(.77)";
+   limb(px,hipY,kx,ky,legW*.60,legW*.49,fabric,fabric);
+   limb(kx,ky,ax,ay-h*.027,legW*.48,legW*.38,fabric,fabric);
+   if(skirt)limb(ax,ay-h*.095,ax,ay-h*.024,legW*.39,legW*.36,shoe,shoe);
+   c.translate(ax,ay); if(side)c.rotate(stance?0:-Math.sin(Math.PI*u)*.27);
+   let a=side?-h*.042:-h*.035,b=side?h*.072:h*.038,sy=-h*.044;
+   c.beginPath();c.moveTo(a,sy);c.quadraticCurveTo(a-h*.008,sy*.4,a,0);c.lineTo(b*.78,0);c.quadraticCurveTo(b,h*.001,b,-h*.015);c.quadraticCurveTo(b,-h*.035,b*.42,-h*.033);c.lineTo(h*.018,sy);c.closePath();c.fillStyle=shoe;c.fill();c.strokeStyle="#211e2c";c.lineWidth=Math.max(.5,h*.005);c.stroke();c.beginPath();c.moveTo(a,-h*.006);c.lineTo(b*.8,-h*.006);c.strokeStyle="#bbb5ac";c.lineWidth=Math.max(.5,h*.007);c.stroke();c.restore();
+ }
+ let sourceCut=Math.round(ih*cut);
+ c.drawImage(img,0,0,iw,sourceCut,-w/2,-h,w,h*cut);
  c.restore();
 }
 
@@ -215,7 +238,7 @@ function turnToward(a,target,dt){let delta=Math.atan2(Math.sin(target-a.face),Ma
   if(near||Math.hypot(nx-G.x,nz-G.z)<.34){a.target=null;a.wait=.3+Math.random()*.7;a.moving=false;return}
  }
  if(!canWalk(nx,nz)){a.target=null;a.wait=.45;a.moving=false;return}
- turnToward(a,Math.atan2(dx,dz),dt);a.x=nx;a.z=nz;a.moving=true;a.stride+=step*(a.kind==="animal"?5.3:5.7);
+ turnToward(a,Math.atan2(dx,dz),dt);a.x=nx;a.z=nz;a.moving=true;a.stride+=step*(a.kind==="animal"?5.3:2.8);
 }
 function moveTown(dt){for(const w of residents)advanceWander(w,dt);for(const p of pets)advanceWander(p,dt)}
 function drawPet(list,flat,C,p){let dir=facing(p.face),row=animalMotion[p.type],step=Math.floor(p.stride)%2,idx=p.moving?1+step:(dir===1?3:0);let img=beastMotion[p.type%4]?.[p.moving?step:0];if(!ready(img))img=row?.[idx];if(!ready(img))img=natureImages[p.type===1?4:p.type===4?5:3];let mirror=p.moving&&dir===2;let y=p.type===2&&p.moving?Math.abs(Math.sin(p.stride*Math.PI*.5))*.13:p.type===4&&p.moving?.13:0;
@@ -231,8 +254,9 @@ const themeMounts=[{x:-1.7,z:2.5,type:0,h:2.05,name:"ช้างไทย"},{x:
  function drawTheme(list,flat,C){for(let m of themeMounts){let mounted=activeMount===m,x=mounted?G.x:m.x,z=mounted?G.z:m.z,img=beastMotion[m.type][mounted&&G.walking?Math.floor(phase*9)%2:0];pushSprite(list,C,{x,z,h:m.h,img,kind:"mount",mirror:mounted&&facing(G.face)===2,name:m.name})}for(let m of themeMonsters)if(m.hp>0){let img=beastMotion[m.type][Math.floor(phase*3)%2];pushSprite(list,C,{...m,img,kind:"monster",h:1.65,height:.10+Math.sin(phase*3)*.08})}}
  
 const townActivitySites=[[2.2,0,"📷","ถ่ายรูปสถานี","ขอถ่ายรูปตรงนี้หน่อย","cheer"],[-2.5,7,"🌼","เก็บดอกไม้","ดอกไม้สวยมาก","bow"],[2.6,12,"📖","อ่านหนังสือ","วันนี้ฉันมาอ่านหนังสือ","sit"],[-2.4,18,"🍜","ชิมอาหาร","ขออาหารหนึ่งจาน","sit"],[2.3,23,"🥭","เลือกผลไม้","มะม่วงนี้หวานไหม","wave"],[-2,31,"🐟","ให้อาหารปลา","ปลาอยู่ในคลอง","bow"],[2.4,36,"🪷","ชมสะพาน","สะพานนี้สวยจัง","cheer"],[-2.4,43,"🙏","ไหว้พระ","ขอให้มีความสุข","bow"],[2.3,49,"🏮","ประดิษฐ์โคม","ฉันกำลังทำโคมไฟ","cast"],[-2.4,58,"🧺","ตลาดชุมชน","อันนี้ราคาเท่าไหร่","wave"],[2,63,"🎵","เต้นรำ","มาเต้นด้วยกันไหม","dance"]];
-const townActivityDone=new Set((()=>{try{return JSON.parse(localStorage.getItem("townActivities-v3-th")||"[]")}catch{return []}})());
-function paintTownActivities(C){for(let [i,a] of townActivitySites.entries()){let p=project([a[0],.02,a[1]],C);if(!p||p[2]<.1||p[2]>24||p[0]<0||p[0]>W||p[1]<0||p[1]>H)continue;let d=Math.hypot(G.x-a[0],G.z-a[1]),r=Math.min(21,C.f*.24/p[2]);ctx.save();ctx.fillStyle="#183d396e";ctx.strokeStyle=townActivityDone.has(i)?"#a6e7aa":"#f4d496";ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(p[0],p[1],r,r*.4,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.font=Math.max(12,Math.min(24,C.f*.28/p[2]))+"px system-ui";ctx.textAlign="center";ctx.fillStyle="#fff";ctx.fillText(townActivityDone.has(i)?"✓":a[2],p[0],p[1]-r*.8-Math.sin(phase*2+i)*2);ctx.restore();if(d<3.5)label(a[3],[p[0],p[1]-r-9]);}}
+townActivitySites.push(...[[1.8, 3, "🪷", "พับดอกบัว", "ลองพับดอกบัวด้วยกันไหม", "cast"], [-2.3, 15, "🥥", "น้ำมะพร้าว", "ขอน้ำมะพร้าวหนึ่งลูก", "wave"], [2.4, 27, "🎣", "ตกปลา", "ฉันตกปลาได้แล้ว", "cheer"], [-2.2, 40, "🏺", "ปั้นหม้อ", "เรามาลองปั้นหม้อกันเถอะ", "cast"], [2.1, 55, "🪁", "เล่นว่าว", "วันนี้ลมดีจังเลย", "cheer"]]);
+const townActivityDone=new Set((()=>{try{return JSON.parse(localStorage.getItem("townActivities-v4-th")||"[]")}catch{return []}})());
+function paintTownActivities(C){for(let [i,a] of townActivitySites.entries()){let p=project([a[0],.02,a[1]],C);if(!p||p[2]<.1||p[2]>24||p[0]<0||p[0]>W||p[1]<0||p[1]>H)continue;let d=Math.hypot(G.x-a[0],G.z-a[1]),r=Math.min(21,C.f*.24/p[2]);ctx.save();ctx.fillStyle="#183d396e";ctx.strokeStyle=townActivityDone.has(i)?"#a6e7aa":"#f4d496";ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(p[0],p[1],r,r*.4,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.font=Math.max(12,Math.min(24,C.f*.28/p[2]))+"px system-ui";ctx.textAlign="center";ctx.fillStyle="#fff";ctx.fillStyle="#96754d";ctx.fillRect(p[0]-r*.65,p[1]-r*.65,r*1.3,r*.55);ctx.fillStyle="#e6c795";ctx.fillRect(p[0]-r*.78,p[1]-r*.8,r*1.56,r*.23);ctx.fillStyle="#fff";ctx.fillText(townActivityDone.has(i)?"✓":a[2],p[0],p[1]-r*.8-Math.sin(phase*2+i)*2);ctx.restore();if(d<3.5)label(a[3],[p[0],p[1]-r-9]);}}
 
 function draw(){const C=camera();G.camera=C;const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#91c6cf");sky.addColorStop(.65,"#f0e6d5");sky.addColorStop(1,"#92b494");ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);let horizon=C.oy-C.f*C.sp/C.cp;ctx.fillStyle="#93b594";ctx.fillRect(0,Math.max(0,horizon),W,H-Math.max(0,horizon));
 // Layered hills along the horizon.
@@ -244,7 +268,7 @@ NPC.forEach(n=>actor(list,flat,C,{...n,active:typeof activeNPC!=="undefined"&&ac
 for(const w of walkers)actor(list,flat,C,{...w,message:Math.floor(phase/5+w.seed)%9===0?["สวัสดี!","ไปตลาดกัน","อากาศดีจัง","เจอกันนะ"][w.seed%4]:""});
 for(const p of pets)drawPet(list,flat,C,p);drawTheme(list,flat,C);
 if(typeof remotePlayers!=="undefined")for(const p of remotePlayers.values())actor(list,flat,C,{...p,online:true,message:p.bubbleUntil>Date.now()?p.bubble:""});
-if(G.mode===3){let pf=typeof profile!=="undefined"?profile:{name:"Mali",avatar:0,outfit:0};actor(list,flat,C,{x:G.x,z:G.z,height:G.height+(activeMount?activeMount.h*.55:0),jumpHeight:G.height,self:true,face:G.face,avatar:pf.avatar,outfit:pf.outfit,name:pf.name,moving:G.walking,running:G.running,emote:activeMount?"sit":G.emoteUntil>performance.now()?G.emote:"",message:G.bubbleUntil>Date.now()?G.bubble:""})}
+if(G.mode===3){let pf=typeof profile!=="undefined"?profile:{name:"Mali",avatar:0,outfit:0};actor(list,flat,C,{x:G.x,z:G.z,height:G.height+(activeMount?activeMount.h*.55:0),jumpHeight:G.height,self:true,face:G.face,avatar:pf.avatar,outfit:pf.outfit,name:pf.name,moving:G.walking,running:G.running,stride:G.stride,emote:activeMount?"sit":G.emoteUntil>performance.now()?G.emote:"",message:G.bubbleUntil>Date.now()?G.bubble:""})}
 list.sort((a,b)=>b.z-a.z);for(const o of [...flat,...list]){
  if(o.shadow){ctx.save();ctx.globalAlpha=o.opacity;ctx.fillStyle="#40554b";ctx.beginPath();ctx.ellipse(o.sx,o.sy,o.w,o.w*.30,0,0,Math.PI*2);ctx.fill();ctx.restore();continue}
  if(o.img){if(o.kind==="tree"&&o.img!==natureImages[2]){ctx.save();ctx.filter="hue-rotate(70deg) saturate(1.1)";drawActor(o);ctx.restore()}else drawActor(o);continue}
@@ -256,7 +280,7 @@ for(const l of landmarks){let p=project([l.x,l.y,l.z],C);if(p&&p[2]<19&&p[0]>15&
 function canWalk(x,z){if(x<-17||x>17||z<-11||z>66)return false;return !solid.some(r=>Math.abs(x-r.x)<r.w/2+.22&&Math.abs(z-r.z)<r.d/2+.22)}
 function tapGround(clientX,clientY){let r=canvas.getBoundingClientRect(),C=camera(),sx=(clientX-r.left)*W/r.width,sy=(clientY-r.top)*H/r.height,u=(sx-C.ox)/C.f,v=(C.oy-sy)/C.f,den=v*C.cp-C.sp;if(den>=-.01)return;let d=-C.y/den,front=d*(v*C.sp+C.cp),side=d*u,x=C.x+front*C.sy+side*C.cy,z=C.z+front*C.cy-side*C.sy;if(d<0||d>70)return;x=Math.max(-16.7,Math.min(16.7,x));z=Math.max(-10.7,Math.min(65.7,z));if(canWalk(x,z))G.tapTarget={x,z};}
 let last=performance.now();
-function loop(t){let dt=Math.min(.12,(t-last)/1000);last=t;phase+=dt;let dx=0,dz=0;if(!G.paused){dx=(G.keys.d||G.keys.ArrowRight?1:0)-(G.keys.a||G.keys.ArrowLeft?1:0)+G.joy[0];dz=(G.keys.w||G.keys.ArrowUp?1:0)-(G.keys.s||G.keys.ArrowDown?1:0)+G.joy[1];let manual=Math.hypot(dx,dz);if(manual>.05)G.tapTarget=null;else if(G.tapTarget){let tx=G.tapTarget.x-G.x,tz=G.tapTarget.z-G.z,d=Math.hypot(tx,tz);if(d<.32)G.tapTarget=null;else{dx=(tx*Math.cos(G.yaw)-tz*Math.sin(G.yaw))/d;dz=(tx*Math.sin(G.yaw)+tz*Math.cos(G.yaw))/d;}}let mag=Math.hypot(dx,dz);G.walking=mag>.05;if(mag>1){dx/=mag;dz/=mag}if(G.walking){if(G.emote)G.emoteUntil=0;let wx=dx*Math.cos(G.yaw)+dz*Math.sin(G.yaw),wz=-dx*Math.sin(G.yaw)+dz*Math.cos(G.yaw);G.face=Math.atan2(wx,wz);G.running=!!(G.keys.Shift||G.keys.shift||G.runToggle);const ox=G.x,oz=G.z,speed=(activeMount?9.8:G.running?7.2:4.2)*dt;if(canWalk(G.x+wx*speed,G.z))G.x+=wx*speed;if(canWalk(G.x,G.z+wz*speed))G.z+=wz*speed;if(G.tapTarget&&Math.hypot(G.x-ox,G.z-oz)<.0001)G.tapTarget=null;G.walking=Math.hypot(G.x-ox,G.z-oz)>.0002;if(!G.walking)G.running=false}}else {G.walking=false;G.running=false;}if(G.height>0||G.vy>0){G.vy-=10.8*dt;G.height=Math.max(0,G.height+G.vy*dt);if(!G.height)G.vy=0}themeTick(dt);moveTown(dt);if(typeof smoothRemote==="function")smoothRemote(dt);draw();if(typeof themeFollow==="function")themeFollow();if(typeof updateHUD==="function"&&frame++%8===0)updateHUD();requestAnimationFrame(loop)}
+function loop(t){let dt=Math.min(.12,(t-last)/1000);last=t;phase+=dt;let dx=0,dz=0;if(!G.paused){dx=(G.keys.d||G.keys.ArrowRight?1:0)-(G.keys.a||G.keys.ArrowLeft?1:0)+G.joy[0];dz=(G.keys.w||G.keys.ArrowUp?1:0)-(G.keys.s||G.keys.ArrowDown?1:0)+G.joy[1];let manual=Math.hypot(dx,dz);if(manual>.05)G.tapTarget=null;else if(G.tapTarget){let tx=G.tapTarget.x-G.x,tz=G.tapTarget.z-G.z,d=Math.hypot(tx,tz);if(d<.32)G.tapTarget=null;else{dx=(tx*Math.cos(G.yaw)-tz*Math.sin(G.yaw))/d;dz=(tx*Math.sin(G.yaw)+tz*Math.cos(G.yaw))/d;}}let mag=Math.hypot(dx,dz);G.walking=mag>.05;if(mag>1){dx/=mag;dz/=mag}if(G.walking){if(G.emote)G.emoteUntil=0;let wx=dx*Math.cos(G.yaw)+dz*Math.sin(G.yaw),wz=-dx*Math.sin(G.yaw)+dz*Math.cos(G.yaw);G.face=Math.atan2(wx,wz);G.running=!!(G.keys.Shift||G.keys.shift||G.runToggle);const ox=G.x,oz=G.z,speed=(activeMount?9.8:G.running?7.2:4.2)*dt;if(canWalk(G.x+wx*speed,G.z))G.x+=wx*speed;if(canWalk(G.x,G.z+wz*speed))G.z+=wz*speed;if(G.tapTarget&&Math.hypot(G.x-ox,G.z-oz)<.0001)G.tapTarget=null;G.stride=(G.stride||0)+Math.hypot(G.x-ox,G.z-oz)*(G.running?1.5:2.1);G.walking=Math.hypot(G.x-ox,G.z-oz)>.0002;if(!G.walking)G.running=false}}else {G.walking=false;G.running=false;}if(G.height>0||G.vy>0){G.vy-=10.8*dt;G.height=Math.max(0,G.height+G.vy*dt);if(!G.height)G.vy=0}themeTick(dt);moveTown(dt);if(typeof smoothRemote==="function")smoothRemote(dt);draw();if(typeof themeFollow==="function")themeFollow();if(typeof updateHUD==="function"&&frame++%8===0)updateHUD();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
 function jump(){if(!G.paused&&G.height<=.001){G.vy=4.8;G.height=.015;if(typeof playFX==="function")playFX("jump")}}
