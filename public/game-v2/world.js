@@ -23,6 +23,7 @@ function loadSprite(file){let img=new Image();img.src="assets/"+file+".webp";ret
 for(let i=0;i<8;i++){characterImages.push(loadSprite("person-"+i));animImages.push(loadSprite("anim-"+i))}
 for(let i=0;i<6;i++)natureImages.push(loadSprite("nature-"+i))
 const themeRoot="https://thai-language-world.vercel.app/adventures/theme/",themePic=(n)=>{let i=new Image();i.src=themeRoot+n+".webp";return i},heroMotion=Array.from({length:2},(_,a)=>Array.from({length:8},(_,f)=>themePic("th-hero-"+a+"-"+f))),beastMotion=Array.from({length:4},(_,a)=>Array.from({length:2},(_,f)=>themePic("th-beast-"+a+"-"+f)));
+const countryRoster=Array.from({length:4},()=>Array(4));const rosterSheet=themePic("th-roster");rosterSheet.onload=()=>{const cw=rosterSheet.naturalWidth/4,ch=rosterSheet.naturalHeight/4;for(let i=0;i<4;i++)for(let j=0;j<4;j++){const c=document.createElement("canvas");c.width=cw;c.height=ch;c.getContext("2d").drawImage(rosterSheet,j*cw,i*ch,cw,ch,0,0,cw,ch);c.complete=true;c.naturalWidth=c.width;c.naturalHeight=c.height;countryRoster[i][j]=c}};
  const npcMotion=Array.from({length:4},(_,a)=>Array.from({length:6},(_,f)=>loadSprite("walk-"+a+"-"+f)));
 const animalMotion=Array.from({length:5},(_,a)=>Array.from({length:4},(_,f)=>loadSprite("pet-"+a+"-"+f)));
 const decorImages=Array.from({length:9},(_,i)=>loadSprite("decor-"+i));
@@ -56,8 +57,8 @@ function extraDecor(){
  for(let j=0;j<3;j++){let z=54+j*4;for(let s of [-1,1])box(s*3.3,0,z,.12,3.1,.12,"#80574a");box(0,3.03,z,6.62,.036,.04,"#695452");for(let i=0;i<9;i++){let x=-3.2+i*.8;gem(x,2.83-Math.sin(i*Math.PI/8)*.12,z,.17,.24,.17,i%2?"#f7d0a1":"#e78486")}}
  for(let z of [9,19,30,41,52]) for(let s of [-1,1]) {paving(s*3.68,z,.88,1.7);disk(s*4.15,.019,z,.12,.16,"#aab7a7")}
 }
-function build(){for(let z=-18;z<76;z+=4){for(let x=-26;x<27;x+=4)ground(x,z,4.02,4.02,["#93b996","#98bb98","#a1c39f","#9bbb95"][Math.floor(rnd(x+z*12)*4)]);ground(0,z,6.25,4.02,"#c4c1b4");ground(-3.64,z,.97,4.02,"#e2d7be");ground(3.64,z,.97,4.02,"#e2d7be");for(let s of [-1,1]){ground(s*3.11,z,.12,4.02,"#e9e0cf");ground(s*4.18,z,.12,4.02,"#b7b69d")}}
-for(let z=-12;z<66;z+=3){ground(0,z,.08,1.15,"#e8dec6");for(let s of [-1,1]){ground(s*3.65,z,1,.045,"#c7baa4");if(z%6===0)lantern(s*4.30,z)}}
+function build(){for(let z=-18;z<76;z+=4){for(let x=-26;x<27;x+=4)ground(x,z,4.02,4.02,["#93b996","#98bb98","#a1c39f","#9bbb95"][Math.floor(rnd(x+z*12)*4)]);ground(0,z,6.25,4.02,"#c49a70");ground(-3.64,z,.97,4.02,"#e2d7be");ground(3.64,z,.97,4.02,"#e2d7be");for(let s of [-1,1]){ground(s*3.11,z,.12,4.02,"#e9e0cf");ground(s*4.18,z,.12,4.02,"#b7b69d")}}
+for(let z=-12;z<66;z+=3){ground(0,z,.08,1.15,"#ead1a0");for(let s of [-1,1]){ground(s*3.65,z,1,.045,"#c7baa4");if(z%6===0)lantern(s*4.30,z)}}
 for(let z of [6,18,29,39,50])for(let i=0;i<8;i++)ground(-2.55+i*.72,z,.38,.75,"#e7e2d2");
 building(8.3,0,6.4,7.6,3.5,"#eee0c2","#506c73","สถานีรถไฟ","station");
 building(-9,0,6.5,7,3,"#e0bca9","#826e79","ร้านกาแฟมะลิ");
@@ -68,6 +69,9 @@ building(-8.8,22,6.5,7,3.1,"#e9d1b5","#b57e79","ร้านอาหาร");
 building(-9.1,33,7.1,9.3,4.0,"#c7d9cb","#50777a","สนามบินจำลอง","library");
 building(9.3,33,7.0,8.3,3.0,"#dfc6ac","#706b86","คลินิก");
 building(-8.7,43,6.3,6.5,3.1,"#e4d0b7","#7c8e7c","บ้านชุมชน");building(9,45,5.8,5.4,3.1,"#f6e5ba","#b56549","วัดบ้านมะลิ","school");building(-8.8,52,5.8,5.8,2.7,"#d7c7e5","#826c8f","บ้านหมอดู");building(9.3,63,5.9,5.5,3.0,"#e6c797","#ad6d4d","ตลาดเย็น","store");for(let j=0;j<3;j++)roof(9,4.1+j*.72,45,3.8-j*.85,4.0-j*.9,1.2,"#b46542");gem(9,7.1,45,.10,.65,.10,"#e7c16b");
+// Original Thai courtyard: brick, temple boundary and riverside market.
+for(let z of [18,42,58]){ground(0,z,8.2,4.1,"#c8a17e");for(let x of [-3.6,3.6]){box(x,0,z,.65,.45,.65,"#ba784a");gem(x,.49,z,.31,.22,.31,"#e6c36d");}}
+for(let z=5;z<64;z+=8){for(let side of [-1,1]){let x=side*4.65;box(x,0,z,.14,2.05,.14,"#845632");box(x,1.86,z,.77,.12,.77,"#a76c37");gem(x,2.1,z,.23,.27,.23,"#e5bd64");}}
 for(let z=-10;z<=65;z+=7)for(let side of [-1,1]){let x=side*(4.8+rnd(z+side)*.6);tree(x,z+.5,z+side*6,z%3===0)}
 for(let z=2;z<65;z+=12){tree(-15.5,z,z*4,false);tree(15.4,z,z*7,false)}
 ground(10.5,44,12,9,"#a6c4a0");disk(11,.028,44,3.0,2.35,"#80b7bd");disk(11,.032,44,2.73,2.06,"#93c7c8");bench(7.3,44);bench(10,47);fence(16.2,39,10);tree(14,40,18,true);tree(14,47,81,true);
@@ -98,6 +102,7 @@ const ready=img=>img?.complete&&img.naturalWidth;
 function avatarImage(avatar,face,moving,running,emote,stride=0,hero=false,height=0){
  let dir=emote==="spin"?[0,3,1,2][Math.floor(phase*6)%4]:facing(face),idx=avatar>0?avatar+3:dir,step=Math.floor(stride)%2;
  if(hero){let f=height>.05?7:emote==="sit"?6:emote==="wave"?4:emote==="bow"?0:emote==="dance"||emote==="cheer"||emote==="heart"||emote==="cast"||emote==="stretch"?5:dir===1?1:dir===0?0:moving?2+Math.floor(phase*(running?12:7))%2:2;let img=heroMotion[avatar%2]?.[f];if(ready(img))return {img,mirror:dir===2&&f>=2&&f<=3};}
+ if(!hero){let row=countryRoster[Math.max(0,avatar-2)%4],f=dir===0?0:dir===1?1:2+(moving?step:0);if(ready(row?.[f]))return {img:row[f],mirror:dir===2};}
  if(avatar===0){
   let anim=-1;
   if(emote==="wave")anim=6;else if(emote==="bow")anim=7;
@@ -183,12 +188,12 @@ function drawActor(o){
  if(o.message){let p=[o.sx,o.sy-o.h-45];if(p[1]>30&&p[0]>0&&p[0]<W){ctx.font="13px system-ui";const txt=o.message.slice(0,30);const w=Math.min(230,ctx.measureText(txt).width+19);roundRect(p[0]-w/2,p[1]-15,w,22,9);ctx.fillStyle="#fff6ed";ctx.fill();ctx.fillStyle="#403d3d";ctx.textAlign="center";ctx.fillText(txt,p[0],p[1]+1,w-10)}}
 }
 // Autonomous residents choose collision-free destinations, pause, and turn toward their next waypoint.
-const walkers=Array.from({length:18},(_,i)=>({x:(i%2?1:-1)*(2.9+rnd(i*17)*.65),z:-8+i*4,avatar:2+i%3,outfit:(i*3)%6,seed:i+5,speed:.65+rnd(i+217)*.52,face:i%2?0:Math.PI,moving:false,stride:0,wait:rnd(i+16)*2,kind:"resident"}));
+const walkers=Array.from({length:18},(_,i)=>({x:(i%2?1:-1)*(2.9+rnd(i*17)*.65),z:-8+i*4,avatar:2+i%4,outfit:0,seed:i+5,speed:.65+rnd(i+217)*.52,face:i%2?0:Math.PI,moving:false,stride:0,wait:rnd(i+16)*2,kind:"resident"}));
 const petDefs=[
  [0,-2,3,.44],[1,2,14,.56],[0,3,28,.43],[1,-2,44,.55],[2,2,39,.38],[2,-2,46,.40],[3,8.5,41,.38],[3,9.2,47,.37],[4,-2,8,.24],[4,2,37,.24],[4,4,49,.24],[0,-2,55,.43]
 ];
 const pets=petDefs.map(([type,x,z,h],i)=>({type,x,z,h,homeX:x,homeZ:z,seed:80+i,speed:type===4?1.15:.38+rnd(79+i)*.52,face:rnd(i)*6.28,moving:false,stride:0,wait:rnd(i+91)*2,kind:"animal"}));
-for(const [i,n] of NPC.entries()){n.homeX=n.x;n.homeZ=n.z;n.avatar=2+i%3;n.seed=170+i;n.speed=.60+rnd(i*21)*.23;n.face=0;n.moving=false;n.stride=0;n.wait=1+rnd(i+413)*2;n.kind="quest"}
+for(const [i,n] of NPC.entries()){n.homeX=n.x;n.homeZ=n.z;n.avatar=[2,5,5,2,4,5,4,3,3][i]??2;n.seed=170+i;n.speed=.60+rnd(i*21)*.23;n.face=0;n.moving=false;n.stride=0;n.wait=1+rnd(i+413)*2;n.kind="quest"}
 const residents=[...walkers,...NPC];
 function routeClear(x,z,tx,tz){for(let i=1;i<=8;i++){let k=i/8;if(!canWalk(x+(tx-x)*k,z+(tz-z)*k))return false}return true}
 function walkableTarget(a){
@@ -220,7 +225,7 @@ function turnToward(a,target,dt){let delta=Math.atan2(Math.sin(target-a.face),Ma
  turnToward(a,Math.atan2(dx,dz),dt);a.x=nx;a.z=nz;a.moving=true;a.stride+=step*(a.kind==="animal"?5.3:5.7);
 }
 function moveTown(dt){for(const w of residents)advanceWander(w,dt);for(const p of pets)advanceWander(p,dt)}
-function drawPet(list,flat,C,p){let dir=facing(p.face),row=animalMotion[p.type],step=Math.floor(p.stride)%2,idx=p.moving?1+step:(dir===1?3:0);let img=row?.[idx];if(!ready(img))img=natureImages[p.type===1?4:p.type===4?5:3];let mirror=p.moving&&dir===2;let y=p.type===2&&p.moving?Math.abs(Math.sin(p.stride*Math.PI*.5))*.13:p.type===4&&p.moving?.13:0;
+function drawPet(list,flat,C,p){let dir=facing(p.face),row=animalMotion[p.type],step=Math.floor(p.stride)%2,idx=p.moving?1+step:(dir===1?3:0);let img=beastMotion[p.type%4]?.[p.moving?step:0];if(!ready(img))img=row?.[idx];if(!ready(img))img=natureImages[p.type===1?4:p.type===4?5:3];let mirror=p.moving&&dir===2;let y=p.type===2&&p.moving?Math.abs(Math.sin(p.stride*Math.PI*.5))*.13:p.type===4&&p.moving?.13:0;
  let shadow=project([p.x,.025,p.z],C);if(shadow&&shadow[2]<46)flat.push({shadow:true,z:shadow[2],sx:shadow[0],sy:shadow[1],w:Math.max(2,C.f*p.h*.22/shadow[2]),opacity:.22});pushSprite(list,C,{...p,img,mirror,kind:"pet",height:y})
 }
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
@@ -250,8 +255,9 @@ list.sort((a,b)=>b.z-a.z);for(const o of [...flat,...list]){
 for(let i=0;i<24;i++){let x=((rnd(i+77)*W+phase*(9+rnd(i)*13))%W),y=((rnd(i+5)*H+phase*(7+rnd(i+4)*10))%H);ctx.save();ctx.translate(x,y);ctx.rotate(phase*.5+i);ctx.fillStyle=i%2?"#f9d36caa":"#fff1babb";ctx.beginPath();ctx.ellipse(0,0,3,1.8,0,0,Math.PI*2);ctx.fill();ctx.restore()}
 for(const l of landmarks){let p=project([l.x,l.y,l.z],C);if(p&&p[2]<19&&p[0]>15&&p[0]<W-15&&p[1]>65&&p[1]<H*.76)label(l.label,p)}}
 function canWalk(x,z){if(x<-17||x>17||z<-11||z>66)return false;return !solid.some(r=>Math.abs(x-r.x)<r.w/2+.22&&Math.abs(z-r.z)<r.d/2+.22)}
+function tapGround(clientX,clientY){let r=canvas.getBoundingClientRect(),C=camera(),sx=(clientX-r.left)*W/r.width,sy=(clientY-r.top)*H/r.height,u=(sx-C.ox)/C.f,v=(C.oy-sy)/C.f,den=v*C.cp-C.sp;if(den>=-.01)return;let d=-C.y/den,front=d*(v*C.sp+C.cp),side=d*u,x=C.x+front*C.sy+side*C.cy,z=C.z+front*C.cy-side*C.sy;if(d<0||d>70)return;x=Math.max(-16.7,Math.min(16.7,x));z=Math.max(-10.7,Math.min(65.7,z));if(canWalk(x,z))G.tapTarget={x,z};}
 let last=performance.now();
-function loop(t){let dt=Math.min(.12,(t-last)/1000);last=t;phase+=dt;let dx=0,dz=0;if(!G.paused){dx=(G.keys.d||G.keys.ArrowRight?1:0)-(G.keys.a||G.keys.ArrowLeft?1:0)+G.joy[0];dz=(G.keys.w||G.keys.ArrowUp?1:0)-(G.keys.s||G.keys.ArrowDown?1:0)+G.joy[1];let mag=Math.hypot(dx,dz);G.walking=mag>.05;if(mag>1){dx/=mag;dz/=mag}if(G.walking){if(G.emote==="sit")G.emoteUntil=0;let wx=dx*Math.cos(G.yaw)+dz*Math.sin(G.yaw),wz=-dx*Math.sin(G.yaw)+dz*Math.cos(G.yaw);G.face=Math.atan2(wx,wz);G.running=!!(G.keys.Shift||G.keys.shift||G.runToggle);const ox=G.x,oz=G.z,speed=(activeMount?9.8:G.running?7.2:4.2)*dt;if(canWalk(G.x+wx*speed,G.z))G.x+=wx*speed;if(canWalk(G.x,G.z+wz*speed))G.z+=wz*speed;G.walking=Math.hypot(G.x-ox,G.z-oz)>.0002;if(!G.walking)G.running=false}}else {G.walking=false;G.running=false;}if(G.height>0||G.vy>0){G.vy-=10.8*dt;G.height=Math.max(0,G.height+G.vy*dt);if(!G.height)G.vy=0}themeTick(dt);moveTown(dt);if(typeof smoothRemote==="function")smoothRemote(dt);draw();if(typeof themeFollow==="function")themeFollow();if(typeof updateHUD==="function"&&frame++%8===0)updateHUD();requestAnimationFrame(loop)}
+function loop(t){let dt=Math.min(.12,(t-last)/1000);last=t;phase+=dt;let dx=0,dz=0;if(!G.paused){dx=(G.keys.d||G.keys.ArrowRight?1:0)-(G.keys.a||G.keys.ArrowLeft?1:0)+G.joy[0];dz=(G.keys.w||G.keys.ArrowUp?1:0)-(G.keys.s||G.keys.ArrowDown?1:0)+G.joy[1];let manual=Math.hypot(dx,dz);if(manual>.05)G.tapTarget=null;else if(G.tapTarget){let tx=G.tapTarget.x-G.x,tz=G.tapTarget.z-G.z,d=Math.hypot(tx,tz);if(d<.32)G.tapTarget=null;else{dx=(tx*Math.cos(G.yaw)-tz*Math.sin(G.yaw))/d;dz=(tx*Math.sin(G.yaw)+tz*Math.cos(G.yaw))/d;}}let mag=Math.hypot(dx,dz);G.walking=mag>.05;if(mag>1){dx/=mag;dz/=mag}if(G.walking){if(G.emote==="sit")G.emoteUntil=0;let wx=dx*Math.cos(G.yaw)+dz*Math.sin(G.yaw),wz=-dx*Math.sin(G.yaw)+dz*Math.cos(G.yaw);G.face=Math.atan2(wx,wz);G.running=!!(G.keys.Shift||G.keys.shift||G.runToggle);const ox=G.x,oz=G.z,speed=(activeMount?9.8:G.running?7.2:4.2)*dt;if(canWalk(G.x+wx*speed,G.z))G.x+=wx*speed;if(canWalk(G.x,G.z+wz*speed))G.z+=wz*speed;if(G.tapTarget&&Math.hypot(G.x-ox,G.z-oz)<.0001)G.tapTarget=null;G.walking=Math.hypot(G.x-ox,G.z-oz)>.0002;if(!G.walking)G.running=false}}else {G.walking=false;G.running=false;}if(G.height>0||G.vy>0){G.vy-=10.8*dt;G.height=Math.max(0,G.height+G.vy*dt);if(!G.height)G.vy=0}themeTick(dt);moveTown(dt);if(typeof smoothRemote==="function")smoothRemote(dt);draw();if(typeof themeFollow==="function")themeFollow();if(typeof updateHUD==="function"&&frame++%8===0)updateHUD();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
 function jump(){if(!G.paused&&G.height<=.001){G.vy=4.8;G.height=.015;if(typeof playFX==="function")playFX("jump")}}
