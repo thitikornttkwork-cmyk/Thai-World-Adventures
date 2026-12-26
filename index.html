@@ -63,6 +63,66 @@
 #world{touch-action:none} .panel{max-height:calc(100dvh - 24px)!important;overflow:auto;overscroll-behavior:contain} 
 @media(max-width:700px){#lwSkills{bottom:calc(env(safe-area-inset-bottom,0px) + 5px)!important} #lwSkills button{width:36px!important;min-width:36px!important;height:37px!important;min-height:37px!important;font-size:17px!important}  #pad{width:92px!important;height:92px!important} .controls{bottom:calc(env(safe-area-inset-bottom,0px) + 55px)!important} #desktopHint{display:none!important} #location{top:112px!important;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} #onlineBadge{top:145px!important} #atlasButton{top:179px!important} #lwEntry{top:219px!important} #hint{bottom:155px!important} #quest{max-width:46vw!important;font-size:11px!important} }
 @media(max-height:500px) and (min-width:701px){#location{top:57px!important}#onlineBadge{top:89px!important}#atlasButton{top:122px!important}#lwEntry{top:160px!important}#lwSkills{bottom:7px!important}}
-</style><style id="hud-mobile-final">@media(max-width:700px){header{display:flex!important;flex-wrap:wrap!important;gap:4px!important;padding:6px 10px!important}.brand{flex:0 0 100%;min-width:0}.brand small{display:none!important}.tools{display:flex!important;max-width:100%;width:100%;overflow-x:auto;scrollbar-width:none;gap:3px!important;pointer-events:auto;flex-wrap:nowrap!important}.tools button,.tools a{flex:0 0 auto;min-height:36px!important;min-width:34px!important}#quest{top:calc(var(--town-hud-height,78px) + 8px)!important}#location{top:calc(var(--town-hud-height,78px) + 8px)!important}#onlineBadge{top:calc(var(--town-hud-height,78px) + 43px)!important}#atlasButton{top:calc(var(--town-hud-height,78px) + 80px)!important;right:12px!important}#lwEntry{top:calc(var(--town-hud-height,78px) + 119px)!important;right:12px!important}#lwSkills button{min-width:32px!important;width:32px!important}#lwSkills{gap:3px!important}}</style><script>(()=>{const h=document.querySelector("#game>header");if(h&&window.ResizeObserver)new ResizeObserver(()=>document.documentElement.style.setProperty("--town-hud-height",Math.ceil(h.getBoundingClientRect().height)+"px")).observe(h)})();</script></body></html>
+</style><style id="hud-mobile-final">@media(max-width:700px){header{display:flex!important;flex-wrap:wrap!important;gap:4px!important;padding:6px 10px!important}.brand{flex:0 0 100%;min-width:0}.brand small{display:none!important}.tools{display:flex!important;max-width:100%;width:100%;overflow-x:auto;scrollbar-width:none;gap:3px!important;pointer-events:auto;flex-wrap:nowrap!important}.tools button,.tools a{flex:0 0 auto;min-height:36px!important;min-width:34px!important}#quest{top:calc(var(--town-hud-height,78px) + 8px)!important}#location{top:calc(var(--town-hud-height,78px) + 8px)!important}#onlineBadge{top:calc(var(--town-hud-height,78px) + 43px)!important}#atlasButton{top:calc(var(--town-hud-height,78px) + 80px)!important;right:12px!important}#lwEntry{top:calc(var(--town-hud-height,78px) + 119px)!important;right:12px!important}#lwSkills button{min-width:32px!important;width:32px!important}#lwSkills{gap:3px!important}}</style><script>(()=>{const h=document.querySelector("#game>header");if(h&&window.ResizeObserver)new ResizeObserver(()=>document.documentElement.style.setProperty("--town-hud-height",Math.ceil(h.getBoundingClientRect().height)+"px")).observe(h)})();</script><style id="responsive-controls">
+:root{--hud-l:max(8px,env(safe-area-inset-left,0px));--hud-r:max(8px,env(safe-area-inset-right,0px));--hud-t:max(6px,env(safe-area-inset-top,0px));--hud-b:max(8px,env(safe-area-inset-bottom,0px))}
+#hudMenuToggle{display:none;white-space:nowrap;pointer-events:auto;border:1px solid #ffffff55;border-radius:10px;padding:8px 12px;min-height:40px;background:#244b49;color:white;font:600 13px system-ui}
+@media(max-width:1050px),(max-height:600px){
+ #hudMenuToggle{display:block;flex:none}
+ .hud-menu-panel{display:none!important;position:fixed!important;inset:auto!important;top:calc(var(--hud-t) + 49px)!important;right:var(--hud-r)!important;left:auto!important;bottom:auto!important;transform:none!important;width:min(360px,calc(100vw - var(--hud-l) - var(--hud-r)))!important;max-width:none!important;max-height:calc(100dvh - var(--hud-t) - var(--hud-b) - 56px)!important;overflow:auto!important;touch-action:pan-y!important;background:#183b39fa!important;box-shadow:0 10px 40px #0008!important;border:1px solid #ffffff50;border-radius:14px;padding:8px!important;gap:6px!important;z-index:25!important;pointer-events:auto!important}
+ .hud-menu-open .hud-menu-panel{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch!important}
+ .hud-menu-panel>button,.hud-menu-panel>a,.hud-menu-panel>select{position:static!important;inset:auto!important;transform:none!important;min-width:0!important;width:auto!important;min-height:42px!important;height:auto!important;max-width:none!important;white-space:normal!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;font:600 13px system-ui!important;border-radius:9px!important;padding:7px 9px!important;flex:none!important}
+ .hud-menu-panel>button[hidden],.hud-menu-panel>a[hidden]{display:none!important}
+ .hud-menu-panel span:not(.logo){display:inline!important}
+ .hud-menu-open .hud-play{visibility:hidden!important;pointer-events:none!important}
+}
+
+#game>header{justify-content:space-between;align-items:center}
+#game>header .tools #atlasButton,#game>header .tools #lwEntry{position:static!important;inset:auto!important;transform:none!important;white-space:nowrap;font-size:13px!important;padding:8px 10px!important}
+#game>header .tools{max-width:none!important;flex-wrap:wrap!important;justify-content:flex-end}
+#game>header .brand{min-width:0;flex:0 1 auto!important}
+#location{top:calc(var(--town-hud-height,65px) + 6px)!important;right:var(--hud-r)!important;max-width:44vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#onlineBadge{top:calc(var(--town-hud-height,65px) + 37px)!important;right:var(--hud-r)!important}
+#quest{top:calc(var(--town-hud-height,65px) + 6px)!important;left:var(--hud-l)!important}
+@media(max-width:1050px),(max-height:600px){
+ #game>header{padding:var(--hud-t) var(--hud-r) 4px var(--hud-l)!important;flex-wrap:nowrap!important;gap:8px!important;background:#173b36e8!important;min-height:46px}
+ #game>header .brand{flex:1!important;width:auto!important;overflow:hidden;gap:6px}
+ #game>header .brand b{font-size:15px!important;white-space:nowrap}
+ #game>header .brand small{display:none!important}
+ #game>header .flower{font-size:22px!important}
+ #game>header .tools{flex-wrap:nowrap!important}
+ #quest{width:min(46vw,215px)!important;max-width:46vw!important;padding:7px!important;gap:3px!important;font-size:11px!important}
+ #quest strong{font-size:12px!important}#quest span,#quest small{font-size:10px!important;line-height:1.25}
+ #location,#onlineBadge{font-size:11px!important;padding:6px 8px!important}
+ .controls{inset:auto var(--hud-r) calc(var(--hud-b) + 54px) var(--hud-l)!important;align-items:flex-end}
+ #pad{width:84px!important;height:84px!important}
+ .controls .actions{gap:5px!important}
+ .controls .actions .talk{width:54px!important;height:54px!important;font-size:17px!important}
+ .controls .action-grid{grid-template-columns:repeat(3,42px)!important;gap:4px!important}
+ .controls .action-grid button{width:42px!important;height:42px!important;font-size:17px!important}
+ #lwSkills{bottom:var(--hud-b)!important;max-width:calc(100vw - var(--hud-l) - var(--hud-r))!important;gap:4px!important;padding:4px!important}
+ #lwSkills button{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;font-size:18px!important}
+ #hint{bottom:calc(var(--hud-b) + 151px)!important;font-size:11px!important;max-width:70vw!important}
+ #desktopHint,#chatPreview{display:none!important}
+}
+@media(max-height:500px) and (min-width:650px){
+ .controls{bottom:var(--hud-b)!important}
+ #lwSkills{bottom:var(--hud-b)!important;left:calc(50% - 30px)!important}
+ #lwSkills button{width:37px!important;min-width:37px!important;height:40px!important;min-height:40px!important}
+ #hint{bottom:calc(var(--hud-b) + 55px)!important;max-width:34vw!important}
+ #quest{max-width:29vw!important;width:185px!important}
+ #quest>small:first-child,.meter{display:none!important}
+ #location,#onlineBadge{max-width:28vw!important}
+}
+@media(max-width:649px) and (max-height:500px){#quest>small:first-child,.meter,#questCount{display:none!important} #quest{padding:5px!important} #hint{display:none!important}}
+</style><script id="responsive-control-menu">(()=>{
+ const panel=document.querySelector('#game>header .tools'), head=document.querySelector('#game>header');if(!panel||!head)return;
+ panel.classList.add('hud-menu-panel');const b=document.createElement('button');b.type='button';b.id='hudMenuToggle';b.textContent='☰ Menu';b.setAttribute('aria-expanded','false');head.append(b);
+ const mq=matchMedia('(max-width:1050px),(max-height:600px)');const close=()=>{document.documentElement.classList.remove('hud-menu-open');b.setAttribute('aria-expanded','false');b.textContent='☰ Menu'};
+ b.onclick=()=>{if(document.documentElement.classList.contains('hud-menu-open'))close();else{document.documentElement.classList.add('hud-menu-open');b.setAttribute('aria-expanded','true');b.textContent='✕ Close'}};
+ panel.addEventListener('click',e=>{if(e.target.closest('button,a'))close()});document.addEventListener('pointerdown',e=>{if(!head.contains(e.target)&&!panel.contains(e.target))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});mq.addEventListener('change',close);
+ const sync=()=>{for(const id of ['atlasButton','lwEntry']){let e=document.getElementById(id);if(e&&e.parentElement!==panel)panel.append(e)}; document.querySelectorAll('#lwSkills,.controls,#hint,#chatPreview').forEach(x=>x.classList.add('hud-play'))};
+ sync();let ob=new MutationObserver(sync);ob.observe(document.body,{childList:true,subtree:true});setTimeout(sync,1500);
+})();</script></body></html>
+
 
 
