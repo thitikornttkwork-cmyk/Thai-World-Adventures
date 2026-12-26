@@ -69,11 +69,18 @@ building(-8.8,22,6.5,7,3.1,"#e9d1b5","#b57e79","ร้านอาหาร");
 building(-9.1,33,7.1,9.3,4.0,"#c7d9cb","#50777a","สนามบินจำลอง","library");
 building(9.3,33,7.0,8.3,3.0,"#dfc6ac","#706b86","คลินิก");
 building(-8.7,43,6.3,6.5,3.1,"#e4d0b7","#7c8e7c","บ้านชุมชน");building(9,45,5.8,5.4,3.1,"#f6e5ba","#b56549","วัดบ้านมะลิ","school");building(-8.8,52,5.8,5.8,2.7,"#d7c7e5","#826c8f","บ้านหมอดู");building(9.3,63,5.9,5.5,3.0,"#e6c797","#ad6d4d","ตลาดเย็น","store");for(let j=0;j<3;j++)roof(9,4.1+j*.72,45,3.8-j*.85,4.0-j*.9,1.2,"#b46542");gem(9,7.1,45,.10,.65,.10,"#e7c16b");
+// Distinct riverside layout: a navigable canal district, three wooden bridges
+// and a parallel village footpath (instead of a duplicate Japanese avenue).
+for(let z=-9;z<66;z+=3){poly([[13.8,.028,z-1.5],[16.9,.028,z-1.5],[16.9,.028,z+1.5],[13.8,.028,z+1.5]],z%2===0?"#67a6ad":"#78b8b8");poly([[-16.4,.021,z-1.5],[-13.0,.021,z-1.5],[-13.0,.021,z+1.5],[-16.4,.021,z+1.5]],"#c2a575");for(let k=0;k<3;k++){let xx=14.2+k*.85;poly([[xx,.035,z],[xx+.45,.035,z+.10],[xx+.46,.035,z+.16],[xx,.035,z+.06]],"#a8d2c6")}}
+for(let [a,b] of [[-11,8],[12,29],[33,49],[53,66]])solid.push({x:15.35,z:(a+b)/2,w:3.1,d:b-a,kind:"canal"});
+for(let z of [10,31,51]){box(15.35,.005,z,3.55,.095,2.75,"#9d633d");for(let j=0;j<8;j++)box(15.35,.09,z-1.2+j*.34,3.52,.035,.027,"#d5ab77");for(let j of [-1,1]){box(15.35,.18,z+j*1.29,3.6,.35,.08,"#a87040");for(let k of [-1,1])box(15.35+k*1.65,.11,z+j*1.29,.11,.65,.11,"#704a36");}}
+for(let z of [10,31,51]){ground(-5.0,z,8.9,2.45,"#c6a578");ground(5.0,z,8.9,2.45,"#c6a578");}
+for(let z of [5,25,45,63]){box(15.35,.05,z,.68,.12,1.8,"#ae6c43");box(15.35,.17,z,.40,.10,1.43,"#d9a266");}
 // Original Thai courtyard: brick, temple boundary and riverside market.
 for(let z of [18,42,58]){ground(0,z,8.2,4.1,"#c8a17e");for(let x of [-3.6,3.6]){box(x,0,z,.65,.45,.65,"#ba784a");gem(x,.49,z,.31,.22,.31,"#e6c36d");}}
 for(let z=5;z<64;z+=8){for(let side of [-1,1]){let x=side*4.65;box(x,0,z,.14,2.05,.14,"#845632");box(x,1.86,z,.77,.12,.77,"#a76c37");gem(x,2.1,z,.23,.27,.23,"#e5bd64");}}
 for(let z=-10;z<=65;z+=7)for(let side of [-1,1]){let x=side*(4.8+rnd(z+side)*.6);tree(x,z+.5,z+side*6,z%3===0)}
-for(let z=2;z<65;z+=12){tree(-15.5,z,z*4,false);tree(15.4,z,z*7,false)}
+for(let z=2;z<65;z+=12){tree(-15.5,z,z*4,false);tree(17.6,z,z*7,false)}
 ground(10.5,44,12,9,"#a6c4a0");disk(11,.028,44,3.0,2.35,"#80b7bd");disk(11,.032,44,2.73,2.06,"#93c7c8");bench(7.3,44);bench(10,47);fence(16.2,39,10);tree(14,40,18,true);tree(14,47,81,true);
 for(let i=0;i<5;i++){stall(7.4,49+i*3,["#bc6675","#71969b","#d09b71"][i%3]);stall(-7.4,52+i*3,["#789b81","#bd7788","#7b88a8"][i%3])}
 for(let s of [-1,1]){box(s*2.65,0,56,.40,3.5,.40,"#ac7041");box(s*2.65,3.25,56,.60,.22,.60,"#d9b76a");box(s*2.65,0,56,.72,.42,.72,"#c99755")}roof(0,3.45,56,6.6,1.9,1.20,"#ad5530");roof(0,4.18,56,4.9,1.6,.92,"#c9703a");gem(0,5.45,56,.18,.45,.18,"#f0cb70");
