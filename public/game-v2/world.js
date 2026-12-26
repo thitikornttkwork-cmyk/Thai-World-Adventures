@@ -108,8 +108,8 @@ function facing(face){const a=Math.atan2(Math.sin(face-G.yaw),Math.cos(face-G.ya
 const ready=img=>img?.complete&&img.naturalWidth;
 function avatarImage(avatar,face,moving,running,emote,stride=0,hero=false,height=0){
  let dir=emote==="spin"?[0,3,1,2][Math.floor(phase*6)%4]:facing(face),idx=avatar>0?avatar+3:dir,step=Math.floor(stride)%2;
- if(hero){let f=height>.05?7:emote==="sit"?6:emote==="wave"?4:emote==="bow"?0:emote==="dance"||emote==="cheer"||emote==="heart"||emote==="cast"||emote==="stretch"?5:dir===1?1:dir===0?0:moving?2+Math.floor(phase*(running?12:7))%2:2;let img=heroMotion[avatar%2]?.[f];if(ready(img))return {img,mirror:dir===2&&f>=2&&f<=3};}
- if(!hero){let row=countryRoster[Math.max(0,avatar-2)%4],f=dir===0?0:dir===1?1:2+(moving?step:0);if(ready(row?.[f]))return {img:row[f],mirror:dir===2};}
+ if(hero){let f=height>.05?7:emote==="sit"?6:emote==="wave"?4:emote==="bow"?0:emote==="dance"||emote==="cheer"||emote==="heart"||emote==="cast"||emote==="stretch"?5:dir===1?1:dir===0?0:2;let img=heroMotion[avatar%2]?.[f];if(ready(img))return {img,mirror:dir===2&&f>=2&&f<=3};}
+ if(!hero){let row=countryRoster[Math.max(0,avatar-2)%4],f=dir===0?0:dir===1?1:2;if(ready(row?.[f]))return {img:row[f],mirror:dir===2};}
  if(avatar===0){
   let anim=-1;
   if(emote==="wave")anim=6;else if(emote==="bow")anim=7;
@@ -128,19 +128,19 @@ function actor(list,flat,C,o){
  let lift=0;
  const shadow=project([o.x,.025,o.z],C);
  if(shadow&&shadow[2]<46)flat.push({shadow:true,z:shadow[2],sx:shadow[0],sy:shadow[1],w:Math.max(3,C.f*.38/shadow[2]),opacity:Math.max(.12,.28-base*.10)});
- pushSprite(list,C,{...o,...art,h:1.62,kind:"person",height:base+lift,lean:0,emote,motionHero:!!(o.self||o.online||moving&&[0,1].includes(facing(o.face||0))),motionDir:emote==="spin"?[0,3,1,2][Math.floor(phase*6)%4]:facing(o.face||0),motionMoving:moving,motionRunning:running,air:(o.jumpHeight??0)>.05});
+ pushSprite(list,C,{...o,...art,h:1.62,kind:"person",height:base+lift,lean:0,emote,motionHero:!!(o.self||o.online||moving),motionDir:emote==="spin"?[0,3,1,2][Math.floor(phase*6)%4]:facing(o.face||0),motionMoving:moving,motionRunning:running,motionStride:o.stride??null,air:(o.jumpHeight??0)>.05});
 }
 // Original artwork is rendered as an articulated 2D cutout; the gait drives
 // each foot independently, rather than sliding an unanimated billboard.
 function paintHeroMotion(c,img,w,h,opts={}){
- const {moving=false,running=false,dir="down",emote="",clock=0,air=false}=opts;
+ const {moving=false,running=false,dir="down",emote="",clock=0,air=false,stride=null}=opts;
  const side=dir==="left"||dir==="right";
  const stretch=emote==="stretch",dance=emote==="dance",cheer=emote==="cheer",bow=emote==="bow",wave=emote==="wave",cast=emote==="cast",sit=emote==="sit";
  const walk=moving&&!air&&!sit&&!bow&&!wave&&!cast&&!dance&&!cheer;
  const gait=walk||dance||cheer;
- const t=clock*(running?3.25:1.85)*Math.PI*2,sw=Math.sin(t),co=Math.cos(t);
+ const t=stride===null?clock*(running?2.55:1.65)*Math.PI*2:stride*Math.PI,sw=Math.sin(t),co=Math.cos(t);
  const beat=clock*2*Math.PI,breathe=1+Math.sin(beat*.52)*.012;
- let bob=walk?-(running?.047:.025)*Math.abs(co):dance?-.035*Math.abs(Math.sin(beat*2)):cheer?-.045*Math.abs(Math.sin(beat*2.2)):0;
+ let bob=walk?-(running?.031:.012)*Math.abs(co):dance?-.035*Math.abs(Math.sin(beat*2)):cheer?-.045*Math.abs(Math.sin(beat*2.2)):0;
  let tilt=bow?Math.sin(beat*.65)*.12+.12:walk?(side?(running?.13:.035):sw*(running?.039:.022)):dance?Math.sin(beat*2)*.12:cast?Math.sin(beat*3)*.07:0;
  c.save(); c.translate(0,h*bob);c.rotate(tilt);c.scale(stretch?1-.035*Math.sin(beat*.65):1,stretch?1.05+.045*Math.sin(beat*.65):breathe);
  const iw=img.naturalWidth,ih=img.naturalHeight;
@@ -151,12 +151,17 @@ function paintHeroMotion(c,img,w,h,opts={}){
    c.drawImage(img,x0*iw,y0*ih,(x1-x0)*iw,(y1-y0)*ih,(x0-.5)*w,(y0-1)*h,(x1-x0)*w,(y1-y0)*h);c.restore();
  }
  if(gait){
-   let q=side?.66:.69;
+   let q=side?.64:.69;
    let pulse=dance||cheer?Math.sin(beat*2):sw;
    let power=running?1.48:1, l=Math.max(0,pulse),r=Math.max(0,-pulse);
-   const legs=[{a:0,b:.505,p:.43,rot:side?(-.16+pulse*.43)*power:pulse*.075*power,dy:-l*.027*power,stretch:1-l*.24*power},{a:.495,b:1,p:.57,rot:side?(.16-pulse*.43)*power:-pulse*.075*power,dy:-r*.027*power,stretch:1-r*.24*power}];
+   const legs=[
+    {a:0,b:.505,p:.43,rot:side?(-.20+pulse*.72)*power:pulse*.11*power,dy:-l*.055*power,stretch:1-l*.28*power,dx:side?-pulse*.038:0},
+    {a:.495,b:1,p:.57,rot:side?(.20-pulse*.72)*power:-pulse*.11*power,dy:-r*.055*power,stretch:1-r*.28*power,dx:side?pulse*.038:0}
+   ];
+   // Swap foreground leg on each half-cycle; draw the stance leg first.
    if(pulse<0)legs.reverse();
-   for(let leg of legs)piece(leg.a,q-.025,leg.b,1,leg.p,q,leg.rot,side?pulse*.012:0,leg.dy,leg.stretch);
+   for(let leg of legs)piece(leg.a,q-.035,leg.b,1,leg.p,q,leg.rot,leg.dx,leg.dy,leg.stretch);
+
    // Subtle shoulder counter-rotation. The upper body remains attached at the hips.
    if(side){
     piece(0,0,1,q+.035,.5,q,-pulse*.045,0,0,1);
@@ -184,7 +189,7 @@ function drawActor(o){
  ctx.save();ctx.translate(o.sx,o.sy);if(o.lean)ctx.rotate(o.lean);if(o.mirror)ctx.scale(-1,1);
  if(o.kind==="person"){
   const w=o.w,h=o.h;
-  let paint=()=>{if(o.motionHero)paintHeroMotion(ctx,o.img,w,h,{moving:o.motionMoving,running:o.motionRunning,dir:["down","up","left","right"][o.motionDir],emote:o.emote,air:o.air,clock:phase});else ctx.drawImage(o.img,-w/2,-h,w,h)};paint();
+  let paint=()=>{if(o.motionHero)paintHeroMotion(ctx,o.img,w,h,{moving:o.motionMoving,running:o.motionRunning,dir:["down","up","left","right"][o.motionDir],emote:o.emote,air:o.air,clock:phase,stride:o.motionStride});else ctx.drawImage(o.img,-w/2,-h,w,h)};paint();
   if(o.outfit>0){ctx.save();ctx.beginPath();ctx.rect(-w*.48,-h*.68,w*.96,h*.35);ctx.clip();ctx.filter="hue-rotate("+[0,45,100,175,235,310][o.outfit]+"deg) saturate(1.16)";paint();ctx.restore()}
   if(o.emote==="heart"){ctx.font=Math.max(13,h*.19)+"px system-ui";ctx.textAlign="center";ctx.fillText("♡",0,-h-11);ctx.fillStyle="#f05f8b";ctx.fillText("♥",0,-h-10)}
   else if(o.emote==="cheer"||o.emote==="dance"){ctx.fillStyle="#fff1b8";ctx.font=Math.max(12,h*.15)+"px system-ui";ctx.fillText("✦",-w*.70,-h*.8);ctx.fillText("✧",w*.50,-h*.55)}
@@ -241,7 +246,12 @@ const themeMounts=[{x:-1.7,z:2.5,type:0,h:2.05,name:"ช้างไทย"},{x:
  function themeHit(i){let m=themeMonsters.filter(m=>m.hp>0&&Math.hypot(G.x-m.x,G.z-m.z)<4.3).sort((a,b)=>Math.hypot(G.x-a.x,G.z-a.z)-Math.hypot(G.x-b.x,G.z-b.z))[0];if(!m)return false;m.hp=Math.max(0,m.hp-[25,20,35,15][i]);m.anger=performance.now()+4000;if(!m.hp){m.respawn=performance.now()+15000;battleWins++;localStorage.setItem("lw-battle-th",battleWins);notify("✦ "+m.name+" · ชนะแล้ว "+battleWins+" ครั้ง")}else notify(m.name+" · "+m.hp+" HP");return true}
  function themeTick(dt){let now=performance.now();for(let m of themeMonsters){if(!m.hp&&now>m.respawn)m.hp=100;if(m.hp&&m.anger>now&&!G.paused&&Math.hypot(G.x-m.x,G.z-m.z)<1.8&&now>(m.attack||0)){health=Math.max(0,health-9);m.attack=now+1700;if(health===0){G.x=0;G.z=-1.6;health=100;activeMount=null;notify("กลับมาพักที่สถานี")}}}if(!themeMonsters.some(m=>m.anger>now))health=Math.min(100,health+dt*3)}
  function drawTheme(list,flat,C){for(let m of themeMounts){let mounted=activeMount===m,x=mounted?G.x:m.x,z=mounted?G.z:m.z,img=beastMotion[m.type][mounted&&G.walking?Math.floor(phase*9)%2:0];pushSprite(list,C,{x,z,h:m.h,img,kind:"mount",mirror:mounted&&facing(G.face)===2,name:m.name})}for(let m of themeMonsters)if(m.hp>0){let img=beastMotion[m.type][Math.floor(phase*3)%2];pushSprite(list,C,{...m,img,kind:"monster",h:1.65,height:.10+Math.sin(phase*3)*.08})}}
- function draw(){const C=camera();G.camera=C;const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#91c6cf");sky.addColorStop(.65,"#f0e6d5");sky.addColorStop(1,"#92b494");ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);let horizon=C.oy-C.f*C.sp/C.cp;ctx.fillStyle="#93b594";ctx.fillRect(0,Math.max(0,horizon),W,H-Math.max(0,horizon));
+ 
+const townActivitySites=[[2.2,0,"📷","ถ่ายรูปสถานี","ขอถ่ายรูปตรงนี้หน่อย","cheer"],[-2.5,7,"🌼","เก็บดอกไม้","ดอกไม้สวยมาก","bow"],[2.6,12,"📖","อ่านหนังสือ","วันนี้ฉันมาอ่านหนังสือ","sit"],[-2.4,18,"🍜","ชิมอาหาร","ขออาหารหนึ่งจาน","sit"],[2.3,23,"🥭","เลือกผลไม้","มะม่วงนี้หวานไหม","wave"],[-2,31,"🐟","ให้อาหารปลา","ปลาอยู่ในคลอง","bow"],[2.4,36,"🪷","ชมสะพาน","สะพานนี้สวยจัง","cheer"],[-2.4,43,"🙏","ไหว้พระ","ขอให้มีความสุข","bow"],[2.3,49,"🏮","ประดิษฐ์โคม","ฉันกำลังทำโคมไฟ","cast"],[-2.4,58,"🧺","ตลาดชุมชน","อันนี้ราคาเท่าไหร่","wave"],[2,63,"🎵","เต้นรำ","มาเต้นด้วยกันไหม","dance"]];
+const townActivityDone=new Set((()=>{try{return JSON.parse(localStorage.getItem("townActivities-v3-th")||"[]")}catch{return []}})());
+function paintTownActivities(C){for(let [i,a] of townActivitySites.entries()){let p=project([a[0],.02,a[1]],C);if(!p||p[2]<.1||p[2]>24||p[0]<0||p[0]>W||p[1]<0||p[1]>H)continue;let d=Math.hypot(G.x-a[0],G.z-a[1]),r=Math.min(21,C.f*.24/p[2]);ctx.save();ctx.fillStyle="#183d396e";ctx.strokeStyle=townActivityDone.has(i)?"#a6e7aa":"#f4d496";ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(p[0],p[1],r,r*.4,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.font=Math.max(12,Math.min(24,C.f*.28/p[2]))+"px system-ui";ctx.textAlign="center";ctx.fillStyle="#fff";ctx.fillText(townActivityDone.has(i)?"✓":a[2],p[0],p[1]-r*.8-Math.sin(phase*2+i)*2);ctx.restore();if(d<3.5)label(a[3],[p[0],p[1]-r-9]);}}
+
+function draw(){const C=camera();G.camera=C;const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#91c6cf");sky.addColorStop(.65,"#f0e6d5");sky.addColorStop(1,"#92b494");ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);let horizon=C.oy-C.f*C.sp/C.cp;ctx.fillStyle="#93b594";ctx.fillRect(0,Math.max(0,horizon),W,H-Math.max(0,horizon));
 // Layered hills along the horizon.
 for(let k=0;k<3;k++){ctx.fillStyle=["#b4cbc0","#a4c0ae","#91b39c"][k];ctx.beginPath();ctx.moveTo(0,horizon+15);for(let x=0;x<=W+24;x+=24){let y=horizon-18-k*7-(Math.sin(x*.008+G.yaw*2+k)*.5+.5)*(24+k*7);ctx.lineTo(x,y)}ctx.lineTo(W,horizon+16);ctx.lineTo(0,horizon+16);ctx.fill()}
 const list=[],flat=[];for(const o of mesh){if(Math.abs(o.x-C.x)>46||Math.abs(o.z-C.z)>46)continue;drawPoly(o,C,o.p.every(p=>p[1]<.035)?flat:list)}
@@ -256,7 +266,7 @@ list.sort((a,b)=>b.z-a.z);for(const o of [...flat,...list]){
  if(o.shadow){ctx.save();ctx.globalAlpha=o.opacity;ctx.fillStyle="#40554b";ctx.beginPath();ctx.ellipse(o.sx,o.sy,o.w,o.w*.30,0,0,Math.PI*2);ctx.fill();ctx.restore();continue}
  if(o.img){if(o.kind==="tree"&&o.img!==natureImages[2]){ctx.save();ctx.filter="hue-rotate(70deg) saturate(1.1)";drawActor(o);ctx.restore()}else drawActor(o);continue}
  ctx.beginPath();ctx.moveTo(...o.coords[0]);for(let i=1;i<o.coords.length;i++)ctx.lineTo(...o.coords[i]);ctx.closePath();ctx.fillStyle=o.c;ctx.fill();}
-paintLabels();
+paintTownActivities(C);paintLabels();
 // Cherry petals in foreground; no external textures.
 for(let i=0;i<24;i++){let x=((rnd(i+77)*W+phase*(9+rnd(i)*13))%W),y=((rnd(i+5)*H+phase*(7+rnd(i+4)*10))%H);ctx.save();ctx.translate(x,y);ctx.rotate(phase*.5+i);ctx.fillStyle=i%2?"#f9d36caa":"#fff1babb";ctx.beginPath();ctx.ellipse(0,0,3,1.8,0,0,Math.PI*2);ctx.fill();ctx.restore()}
 for(const l of landmarks){let p=project([l.x,l.y,l.z],C);if(p&&p[2]<19&&p[0]>15&&p[0]<W-15&&p[1]>65&&p[1]<H*.76)label(l.label,p)}}
