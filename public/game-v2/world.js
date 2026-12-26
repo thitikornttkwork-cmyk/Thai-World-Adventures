@@ -108,8 +108,8 @@ function facing(face){const a=Math.atan2(Math.sin(face-G.yaw),Math.cos(face-G.ya
 const ready=img=>img?.complete&&img.naturalWidth;
 function avatarImage(avatar,face,moving,running,emote,stride=0,hero=false,height=0){
  let dir=emote==="spin"?[0,3,1,2][Math.floor(phase*6)%4]:facing(face),idx=avatar>0?avatar+3:dir,step=Math.floor(stride)%2;
- if(hero){let f=height>.05?7:emote==="sit"?6:emote==="wave"?4:emote==="bow"?0:emote==="dance"||emote==="cheer"||emote==="heart"||emote==="cast"||emote==="stretch"?5:dir===1?1:dir===0?0:2;let img=heroMotion[avatar%2]?.[f];if(ready(img))return {img,mirror:dir===2&&f>=2&&f<=3};}
- if(!hero){let row=countryRoster[Math.max(0,avatar-2)%4],f=dir===0?0:dir===1?1:2;if(ready(row?.[f]))return {img:row[f],mirror:dir===2};}
+ if(hero){let f=height>.05?7:emote==="sit"?6:emote==="wave"?4:emote==="bow"?0:emote==="dance"||emote==="cheer"||emote==="heart"||emote==="cast"||emote==="stretch"?5:dir===1?1:dir===0?0:moving?2+Math.floor((stride||phase*6))%2:2;let img=heroMotion[avatar%2]?.[f];if(ready(img))return {img,mirror:dir===2&&f>=2&&f<=3};}
+ if(!hero){let row=countryRoster[Math.max(0,avatar-2)%4],f=dir===0?0:dir===1?1:moving?2+step:2;if(ready(row?.[f]))return {img:row[f],mirror:dir===2};}
  if(avatar===0){
   let anim=-1;
   if(emote==="wave")anim=6;else if(emote==="bow")anim=7;
@@ -134,53 +134,36 @@ function actor(list,flat,C,o){
 // each foot independently, rather than sliding an unanimated billboard.
 function paintHeroMotion(c,img,w,h,opts={}){
  const {moving=false,running=false,dir="down",emote="",clock=0,air=false,stride=null}=opts;
- const side=dir==="left"||dir==="right";
- const stretch=emote==="stretch",dance=emote==="dance",cheer=emote==="cheer",bow=emote==="bow",wave=emote==="wave",cast=emote==="cast",sit=emote==="sit";
- const walk=moving&&!air&&!sit&&!bow&&!wave&&!cast&&!dance&&!cheer;
- const gait=walk||dance||cheer;
- const t=stride===null?clock*(running?2.55:1.65)*Math.PI*2:stride*Math.PI,sw=Math.sin(t),co=Math.cos(t);
- const beat=clock*2*Math.PI,breathe=1+Math.sin(beat*.52)*.012;
- let bob=walk?-(running?.031:.012)*Math.abs(co):dance?-.035*Math.abs(Math.sin(beat*2)):cheer?-.045*Math.abs(Math.sin(beat*2.2)):0;
- let tilt=bow?Math.sin(beat*.65)*.12+.12:walk?(side?(running?.13:.035):sw*(running?.039:.022)):dance?Math.sin(beat*2)*.12:cast?Math.sin(beat*3)*.07:0;
- c.save(); c.translate(0,h*bob);c.rotate(tilt);c.scale(stretch?1-.035*Math.sin(beat*.65):1,stretch?1.05+.045*Math.sin(beat*.65):breathe);
- const iw=img.naturalWidth,ih=img.naturalHeight;
- // Draw the torso over the independently articulated lower legs so the hip stays continuous.
- function piece(x0,y0,x1,y1,px,py,angle=0,dx=0,dy=0,stretch=1){
-   c.save();let X=(px-.5)*w,Y=(py-1)*h;
-   c.translate(X+dx*w,Y+dy*h);c.rotate(angle);c.scale(1,stretch);c.translate(-X,-Y);
-   c.drawImage(img,x0*iw,y0*ih,(x1-x0)*iw,(y1-y0)*ih,(x0-.5)*w,(y0-1)*h,(x1-x0)*w,(y1-y0)*h);c.restore();
+ const side=dir==="left"||dir==="right",walking=moving&&!air&&!emote;
+ const beat=clock*2*Math.PI,iw=img.naturalWidth,ih=img.naturalHeight;
+ c.save();
+ if(!walking){
+   // A pose sprite is already articulated by the artist. Never split its legs.
+   // Animate around the grounded foot instead of lifting the whole billboard.
+   if(emote==="bow")c.transform(1,0,.10+Math.sin(beat)*.025,.88,0,0);
+   else if(emote==="wave")c.transform(1,0,.025*Math.sin(beat*2),1,0,0);
+   else if(emote==="dance"||emote==="cheer")c.transform(1,0,.045*Math.sin(beat*2),1+.025*Math.cos(beat*2),0,0);
+   else if(emote==="stretch")c.scale(.99+.02*Math.sin(beat),1.03+.025*Math.sin(beat));
+   else if(emote==="cast")c.transform(1,0,.035*Math.sin(beat*3),1,0,0);
+   else if(!air&&!emote)c.scale(1,1+Math.sin(beat*.5)*.008);
+   c.drawImage(img,-w/2,-h,w,h);c.restore();return;
  }
- if(gait){
-   let q=side?.64:.69;
-   let pulse=dance||cheer?Math.sin(beat*2):sw;
-   let power=running?1.48:1, l=Math.max(0,pulse),r=Math.max(0,-pulse);
-   const legs=[
-    {a:0,b:.505,p:.43,rot:side?(-.20+pulse*.72)*power:pulse*.11*power,dy:-l*.055*power,stretch:1-l*.28*power,dx:side?-pulse*.038:0},
-    {a:.495,b:1,p:.57,rot:side?(.20-pulse*.72)*power:-pulse*.11*power,dy:-r*.055*power,stretch:1-r*.28*power,dx:side?pulse*.038:0}
-   ];
-   // Swap foreground leg on each half-cycle; draw the stance leg first.
-   if(pulse<0)legs.reverse();
-   for(let leg of legs)piece(leg.a,q-.035,leg.b,1,leg.p,q,leg.rot,leg.dx,leg.dy,leg.stretch);
-
-   // Subtle shoulder counter-rotation. The upper body remains attached at the hips.
-   if(side){
-    piece(0,0,1,q+.035,.5,q,-pulse*.045,0,0,1);
-   }else{
-    // Outer arm slices pivot independently around the shoulders.
-    const swing=pulse*(running?.19:.12);
-    piece(0,.29,.36,q+.035,.33,.33,swing,0,-Math.max(0,-pulse)*.012);
-    piece(.64,.29,1,q+.035,.67,.33,-swing,0,-Math.max(0,pulse)*.012);
-    piece(.31,.27,.69,q+.035,.5,q,pulse*.025);
-    piece(0,0,1,.315,.5,.32,pulse*.012);
+ // Four-phase walk: contact A, passing, contact B, passing.
+ // Continuous row deformation keeps the hip, knees and shoes part of one silhouette.
+ // One foot is lifted while the other remains anchored; swap on the next half cycle.
+ let t=stride===null?clock*(running?2.45:1.65)*Math.PI*2:stride*Math.PI;
+ let pulse=Math.sin(t),pass=Math.abs(pulse),hip=Math.floor(ih*.63),mid=Math.round(iw*.5);
+ c.drawImage(img,0,0,iw,hip+1,-w/2,-h,w,(hip+1)/ih*h);
+ const rows=Math.max(2,Math.floor(ih/46));
+ for(let y=hip;y<ih;y+=rows){
+   let end=Math.min(ih,y+rows+1),k=(y-hip)/Math.max(1,ih-hip),q=Math.pow(k,1.45);
+   let scale=1-(side?.62:.10)*pass*q,dy=(end-y)/ih*h+1;
+   for(let j=0;j<2;j++){
+     let sx=j===0?0:mid,sw=j===0?mid:iw-mid;
+     let lift=Math.max(0,pulse*(j===0?1:-1))*(running?.095:.065)*h*q;
+     let x=(sx/iw-.5)*w*scale,yy=(y/ih-1)*h-lift;
+     c.drawImage(img,sx,y,sw,end-y,x,yy,sw/iw*w*scale+.35,dy);
    }
- } else if(wave||cast||bow||dance||cheer||air){
-   // Pose sprites retain the artist's silhouette. Individual shoulder/head motion
-   // keeps the gesture alive throughout its duration.
-   const motion=wave?Math.sin(beat*3)*.07:cast?Math.sin(beat*4)*.055:air?Math.sin(beat*1.5)*.035:0;
-   piece(0,.68,1,1,.5,.68);
-   piece(0,0,1,.715,.5,.68,motion,0,0);
- } else {
-   c.drawImage(img,-w/2,-h,w,h);
  }
  c.restore();
 }
@@ -273,7 +256,7 @@ for(const l of landmarks){let p=project([l.x,l.y,l.z],C);if(p&&p[2]<19&&p[0]>15&
 function canWalk(x,z){if(x<-17||x>17||z<-11||z>66)return false;return !solid.some(r=>Math.abs(x-r.x)<r.w/2+.22&&Math.abs(z-r.z)<r.d/2+.22)}
 function tapGround(clientX,clientY){let r=canvas.getBoundingClientRect(),C=camera(),sx=(clientX-r.left)*W/r.width,sy=(clientY-r.top)*H/r.height,u=(sx-C.ox)/C.f,v=(C.oy-sy)/C.f,den=v*C.cp-C.sp;if(den>=-.01)return;let d=-C.y/den,front=d*(v*C.sp+C.cp),side=d*u,x=C.x+front*C.sy+side*C.cy,z=C.z+front*C.cy-side*C.sy;if(d<0||d>70)return;x=Math.max(-16.7,Math.min(16.7,x));z=Math.max(-10.7,Math.min(65.7,z));if(canWalk(x,z))G.tapTarget={x,z};}
 let last=performance.now();
-function loop(t){let dt=Math.min(.12,(t-last)/1000);last=t;phase+=dt;let dx=0,dz=0;if(!G.paused){dx=(G.keys.d||G.keys.ArrowRight?1:0)-(G.keys.a||G.keys.ArrowLeft?1:0)+G.joy[0];dz=(G.keys.w||G.keys.ArrowUp?1:0)-(G.keys.s||G.keys.ArrowDown?1:0)+G.joy[1];let manual=Math.hypot(dx,dz);if(manual>.05)G.tapTarget=null;else if(G.tapTarget){let tx=G.tapTarget.x-G.x,tz=G.tapTarget.z-G.z,d=Math.hypot(tx,tz);if(d<.32)G.tapTarget=null;else{dx=(tx*Math.cos(G.yaw)-tz*Math.sin(G.yaw))/d;dz=(tx*Math.sin(G.yaw)+tz*Math.cos(G.yaw))/d;}}let mag=Math.hypot(dx,dz);G.walking=mag>.05;if(mag>1){dx/=mag;dz/=mag}if(G.walking){if(G.emote==="sit")G.emoteUntil=0;let wx=dx*Math.cos(G.yaw)+dz*Math.sin(G.yaw),wz=-dx*Math.sin(G.yaw)+dz*Math.cos(G.yaw);G.face=Math.atan2(wx,wz);G.running=!!(G.keys.Shift||G.keys.shift||G.runToggle);const ox=G.x,oz=G.z,speed=(activeMount?9.8:G.running?7.2:4.2)*dt;if(canWalk(G.x+wx*speed,G.z))G.x+=wx*speed;if(canWalk(G.x,G.z+wz*speed))G.z+=wz*speed;if(G.tapTarget&&Math.hypot(G.x-ox,G.z-oz)<.0001)G.tapTarget=null;G.walking=Math.hypot(G.x-ox,G.z-oz)>.0002;if(!G.walking)G.running=false}}else {G.walking=false;G.running=false;}if(G.height>0||G.vy>0){G.vy-=10.8*dt;G.height=Math.max(0,G.height+G.vy*dt);if(!G.height)G.vy=0}themeTick(dt);moveTown(dt);if(typeof smoothRemote==="function")smoothRemote(dt);draw();if(typeof themeFollow==="function")themeFollow();if(typeof updateHUD==="function"&&frame++%8===0)updateHUD();requestAnimationFrame(loop)}
+function loop(t){let dt=Math.min(.12,(t-last)/1000);last=t;phase+=dt;let dx=0,dz=0;if(!G.paused){dx=(G.keys.d||G.keys.ArrowRight?1:0)-(G.keys.a||G.keys.ArrowLeft?1:0)+G.joy[0];dz=(G.keys.w||G.keys.ArrowUp?1:0)-(G.keys.s||G.keys.ArrowDown?1:0)+G.joy[1];let manual=Math.hypot(dx,dz);if(manual>.05)G.tapTarget=null;else if(G.tapTarget){let tx=G.tapTarget.x-G.x,tz=G.tapTarget.z-G.z,d=Math.hypot(tx,tz);if(d<.32)G.tapTarget=null;else{dx=(tx*Math.cos(G.yaw)-tz*Math.sin(G.yaw))/d;dz=(tx*Math.sin(G.yaw)+tz*Math.cos(G.yaw))/d;}}let mag=Math.hypot(dx,dz);G.walking=mag>.05;if(mag>1){dx/=mag;dz/=mag}if(G.walking){if(G.emote)G.emoteUntil=0;let wx=dx*Math.cos(G.yaw)+dz*Math.sin(G.yaw),wz=-dx*Math.sin(G.yaw)+dz*Math.cos(G.yaw);G.face=Math.atan2(wx,wz);G.running=!!(G.keys.Shift||G.keys.shift||G.runToggle);const ox=G.x,oz=G.z,speed=(activeMount?9.8:G.running?7.2:4.2)*dt;if(canWalk(G.x+wx*speed,G.z))G.x+=wx*speed;if(canWalk(G.x,G.z+wz*speed))G.z+=wz*speed;if(G.tapTarget&&Math.hypot(G.x-ox,G.z-oz)<.0001)G.tapTarget=null;G.walking=Math.hypot(G.x-ox,G.z-oz)>.0002;if(!G.walking)G.running=false}}else {G.walking=false;G.running=false;}if(G.height>0||G.vy>0){G.vy-=10.8*dt;G.height=Math.max(0,G.height+G.vy*dt);if(!G.height)G.vy=0}themeTick(dt);moveTown(dt);if(typeof smoothRemote==="function")smoothRemote(dt);draw();if(typeof themeFollow==="function")themeFollow();if(typeof updateHUD==="function"&&frame++%8===0)updateHUD();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
 function jump(){if(!G.paused&&G.height<=.001){G.vy=4.8;G.height=.015;if(typeof playFX==="function")playFX("jump")}}
